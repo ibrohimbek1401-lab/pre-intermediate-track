@@ -451,6 +451,7 @@ a{color:var(--accent-d)}
 .mat-body{background:var(--bg);box-shadow:var(--inset);border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.55;white-space:pre-line;word-break:break-word}
 .mat-body a{font-weight:700;color:var(--accent-d)}
 select.input{appearance:none;-webkit-appearance:none;border-radius:16px;font-weight:600}
+[hidden]{display:none!important}
 /* ---------- TUNGI REJIM (qahvarang neumorphic) ---------- */
 body.dark{
   --bg:#2A1F19; --bg2:#33261F; --card:#2A1F19; --text:#EEDFD2; --muted:#B19A89; --line:rgba(238,223,210,.1);
@@ -1039,6 +1040,7 @@ function setLoginRole(role) {
   $('#lblName').textContent = t ? 'Ismingiz (ixtiyoriy)' : 'Ismingiz';
   $('#lblCode').textContent = t ? 'Oʻqituvchi kodi' : 'Oʻquvchi kodi';
   $('#inCode').placeholder = t ? 'Oʻqituvchi kodini kiriting' : 'Masalan: PI101';
+  $('#inCode').setAttribute('autocapitalize', t ? 'off' : 'characters'); // telefon klaviaturasi hammasini katta qilmasin
   $('#loginErr').textContent = '';
 }
 /** Hozirgi sessiyadan chiqib, oʻqituvchi sifatida kirish oynasini ochish */
@@ -1058,7 +1060,8 @@ function showLogin() {
 }
 async function doLogin() {
   const name = $('#inName').value.trim();
-  const code = $('#inCode').value.trim().toUpperCase().replace(/\s+/g, '');
+  const raw = $('#inCode').value.trim().replace(/\s+/g, '');   // oʻqituvchi kodi katta-kichik harfni farqlaydi
+  const code = raw.toUpperCase();                               // oʻquvchi kodlari (PI101) — katta harfda
   const err = m => { $('#loginErr').textContent = m; Haptic.err(); };
 
   if (!code) return err('Kirish kodini kiriting');
@@ -1070,7 +1073,7 @@ async function doLogin() {
     // Oʻqituvchi kodi — server tekshiradi
     Store.use(false); busy(true);
     try {
-      const list = await Sync.req('GET', '/api/students', null, code);
+      const list = await Sync.req('GET', '/api/students', null, raw);
       const map = {}; list.forEach(st => map[st.code] = st);
       Store.db.students = map; Store.persist();
       await Sync.pullSettings(); // materiallar va xabar
@@ -1081,7 +1084,7 @@ async function doLogin() {
         : 'Server bilan aloqa yoʻq. Internetni tekshiring.');
     }
     busy(false);
-    return startSession({ role:'teacher', code, name: name || 'Ustoz', demo:false });
+    return startSession({ role:'teacher', code: raw, name: name || 'Ustoz', demo:false });
   }
   if (!name) return err('Iltimos, ismingizni kiriting');
 
