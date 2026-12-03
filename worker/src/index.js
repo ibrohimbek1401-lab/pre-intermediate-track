@@ -127,7 +127,7 @@ async function handleUpdate(env, upd) {
   }
   // /start va boshqa har qanday xabar
   await tg(env, 'sendMessage', { chat_id, parse_mode: 'HTML',
-    text: `Salom, ${esc(msg.from?.first_name || '')}! 👋\n\n<b>Pre-Intermediate Track</b> — 36 kunlik ingliz tili yoʻli.\nHar kuni 5 ta vazifani bajaring va “Submit Homework” bosing.\n\nPastdagi tugma orqali ilovani oching 👇`,
+    text: `Salom, ${esc(msg.from?.first_name || '')}! 👋\n\n<b>Pre-Intermediate Track</b> — 36 kunlik ingliz tili yoʻli.\nHar kuni 6 ta vazifani bajaring va “Submit Homework” bosing.\n\nPastdagi tugma orqali ilovani oching 👇`,
     reply_markup: appButton(env) });
 }
 
@@ -161,7 +161,7 @@ export default {
             const day = +d;
             if (!(day >= 1 && day <= 36) || !l) continue;
             client.lessons[day] = {
-              tasks: Array.isArray(l.tasks) ? l.tasks.slice(0, 5).map(Boolean) : [false, false, false, false, false],
+              tasks: Array.isArray(l.tasks) ? l.tasks.slice(0, 6).map(Boolean) : [false, false, false, false, false, false],
               note: String(l.note || '').slice(0, 5000),
               submittedAt: l.submittedAt ? +l.submittedAt : null,
               updatedAt: l.updatedAt ? +l.updatedAt : null

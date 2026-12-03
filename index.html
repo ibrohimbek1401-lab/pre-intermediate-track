@@ -339,7 +339,7 @@ a{color:var(--accent-d)}
 .btn-ghost{background:var(--card);border:0;box-shadow:var(--shadow-sm)}
 .btn-ghost:active,.chip:active{box-shadow:var(--inset)}
 .btn-danger{border:0;box-shadow:var(--shadow-sm)}
-.btn-submit.disabled{background:var(--lock);color:var(--on-accent)}
+.btn-submit.disabled{background:var(--lock);color:var(--text)}
 .input,.note-input,.fb-input{border:0;background:var(--bg);box-shadow:var(--inset);border-radius:999px}
 .note-input,.fb-input{border-radius:18px}
 .input:focus,.note-input:focus,.fb-input:focus{box-shadow:var(--inset),0 0 0 2px var(--accent-2)}
@@ -484,11 +484,11 @@ body.dark .bnav .ni{filter:sepia(.4) grayscale(.2) brightness(1.1)}
     <div class="ob-slide">
       <div class="ob-art">
         <div class="ob-circle">✅</div>
-        <span class="ob-float f1">🎬</span><span class="ob-float f2 txt">5 / 5</span><span class="ob-float f3">✍️</span>
+        <span class="ob-float f1">🎬</span><span class="ob-float f2 txt">6 / 6</span><span class="ob-float f3">✍️</span>
       </div>
       <div class="ob-kicker">Qanday ishlaydi</div>
-      <h2>Har kuni 5 ta oddiy vazifa</h2>
-      <p>Har kuni 5 ta oddiy vazifani bajaring, belgilang va <b>“Submit Homework”</b> tugmasini bosing. Istalgan darsni tanlashingiz mumkin.</p>
+      <h2>Har kuni 6 ta oddiy vazifa</h2>
+      <p>Har kuni 6 ta oddiy vazifani bajaring, belgilang va <b>“Submit Homework”</b> tugmasini bosib keyingi darsni oching.</p>
     </div>
     <div class="ob-slide">
       <div class="ob-art">
@@ -510,7 +510,7 @@ body.dark .bnav .ni{filter:sepia(.4) grayscale(.2) brightness(1.1)}
 <section id="login" class="screen">
   <div class="logo">🎯</div>
   <h1 class="login-title">Pre-Intermediate Track</h1>
-  <p class="login-sub">36 kunlik ingliz tili yoʻli · Har kuni 5 ta vazifa</p>
+  <p class="login-sub">36 kunlik ingliz tili yoʻli · Har kuni 6 ta vazifa</p>
   <div class="card login-card">
     <div class="seg" id="roleSeg">
       <button class="on" data-action="login-role" data-role="student">🧑‍🎓 Oʻquvchi</button>
@@ -589,14 +589,16 @@ const LS = {
   THEME: 'pit_theme_v1'           // 'auto' | 'light' | 'dark'
 };
 
-/* Har kuni doimiy 5 ta vazifa */
+/* Har kuni doimiy 6 ta vazifa */
 const TASKS = [
   { icon:'🎬', title:'Watching podcast on the YouTube', hint:'Kunlik podkastni oxirigacha koʻring' },
   { icon:'🎧', title:'6 min english transcript',        hint:'6 daqiqalik matnni tinglab, oʻqib chiqing' },
   { icon:'📝', title:'Listening test',                  hint:'Tinglab tushunish testini bajaring' },
   { icon:'📖', title:'Reading analyze',                 hint:'Matnni tahlil qiling, yangi soʻzlarni yozing' },
-  { icon:'✍️', title:'Writing',                         hint:'Mavzu boʻyicha qisqa matn yozing' }
+  { icon:'✍️', title:'Writing',                         hint:'Mavzu boʻyicha qisqa matn yozing' },
+  { icon:'🗣️', title:'Shadowing',                       hint:'Audio bilan birga takrorlab gapiring — talaffuz va ritm' }
 ];
+const TN = TASKS.length; // kunlik vazifalar soni
 
 const TOPICS = [
   'Present Simple & daily routines','Present Continuous','Present Simple vs Continuous','Past Simple (regular verbs)',
@@ -756,11 +758,11 @@ function confirmDialog(msg) {
      settings: { teacherMessage },
      students: {
        PI101: { code, name, tgId, createdAt, lastActive,
-                lessons: { 1: { tasks:[bool×5], note, submittedAt, feedback, feedbackAt, updatedAt } } }
+                lessons: { 1: { tasks:[bool×6], note, submittedAt, feedback, feedbackAt, updatedAt } } }
      }
    }
    ========================================================= */
-const emptyLesson = () => ({ tasks:[false,false,false,false,false], note:'', submittedAt:null, feedback:'', feedbackAt:null, updatedAt:null });
+const emptyLesson = () => ({ tasks: Array(TN).fill(false), note:'', submittedAt:null, feedback:'', feedbackAt:null, updatedAt:null });
 const Store = {
   key: LS.DB,
   db: null,
@@ -777,7 +779,9 @@ const Store = {
   lesson(st, day, create = true) {
     if (!st.lessons) st.lessons = {};
     if (!st.lessons[day]) { if (!create) return emptyLesson(); st.lessons[day] = emptyLesson(); }
-    return st.lessons[day];
+    const l = st.lessons[day];
+    while (l.tasks.length < TN) l.tasks.push(!!l.submittedAt); // topshirilgan eski darslar toʻliq hisoblanadi
+    return l;
   }
 };
 function newStudent(code, name) {
@@ -913,12 +917,12 @@ const netStateHTML = () => Sync.online ? '<span class="live">Jonli</span>' : '<s
 function save(st, immediate) { if (st) st.lastActive = Date.now(); return Sync.pushStudent(st, immediate); }
 
 /* =========================================================
-   PROGRESS MANTIQI (barcha darslar ochiq)
+   PROGRESS MANTIQI (qatʼiy ketma-ketlik)
    ========================================================= */
 const P = {
   submitted: (st, d) => !!(st.lessons && st.lessons[d] && st.lessons[d].submittedAt),
-  unlocked:  () => true, // oʻqituvchi soʻrovi: qulflash yoʻq
-  tasksDone: (st, d) => { const l = st.lessons && st.lessons[d]; return l ? l.tasks.filter(Boolean).length : 0; },
+  unlocked:  (st, d) => d === 1 || P.submitted(st, d - 1),
+  tasksDone: (st, d) => { const l = st.lessons && st.lessons[d]; return !l ? 0 : l.submittedAt ? TN : l.tasks.filter(Boolean).length; },
   doneCount: st => { let n = 0; for (let d = 1; d <= TOTAL; d++) if (P.submitted(st, d)) n++; return n; },
   current:   st => { for (let d = 1; d <= TOTAL; d++) if (!P.submitted(st, d)) return d; return TOTAL; },
   allDone:   st => P.doneCount(st) >= TOTAL,
@@ -1091,11 +1095,11 @@ function seedDemo(demoName) {
     for (let d = 1; d <= done; d++) {
       const ts = now - (done - d + shiftDays) * DAY - 2 * H - (d % 4) * 15 * 60000;
       const fb = fbs[d] || '';
-      st.lessons[d] = { tasks:[true,true,true,true,true], note: DEMO_NOTES[(d + code.length) % DEMO_NOTES.length],
+      st.lessons[d] = { tasks: Array(TN).fill(true), note: DEMO_NOTES[(d + code.length) % DEMO_NOTES.length],
         submittedAt: ts, feedback: fb, feedbackAt: fb ? ts + 3 * H : null, updatedAt: ts };
     }
     if (done < TOTAL && partial) {
-      st.lessons[done + 1] = { ...emptyLesson(), tasks:[0,1,2,3,4].map(i => i < partial), updatedAt: now - lastAgoH * H };
+      st.lessons[done + 1] = { ...emptyLesson(), tasks: Array.from({ length: TN }, (_, i) => i < partial), updatedAt: now - lastAgoH * H };
     }
     db.students[code] = st;
   };
@@ -1227,7 +1231,7 @@ function renderHome() {
     <div class="hero-bar"><div style="width:${pct}%"></div></div>
     ${all
       ? `<button class="btn btn-primary btn-lg" data-action="goto" data-page="lessons">🎓 Darslarni koʻrib chiqish</button>`
-      : `<button class="btn btn-primary btn-lg" data-action="open-lesson" data-day="${cur}">📖 Bugungi darsni ochish<span class="btn-sub">Day ${cur} · ${curN}/5 bajarildi</span></button>`}
+      : `<button class="btn btn-primary btn-lg" data-action="open-lesson" data-day="${cur}">📖 Bugungi darsni ochish<span class="btn-sub">Day ${cur} · ${curN}/${TN} bajarildi</span></button>`}
   </section>
 
   ${all ? '' : `
@@ -1267,7 +1271,7 @@ function renderLessons() {
       ${l && l.feedback ? '<span class="lc-fb">💬 izoh</span>' : ''}
       <div class="lc-top"><span class="lc-day">Day ${d}</span><span class="lc-ico">${ico}</span></div>
       <div class="lc-topic">${esc(TOPICS[d - 1])}</div>
-      <div class="lc-bottom"><div class="mini-bar"><div style="width:${n / 5 * 100}%"></div></div><span class="lc-count">${n}/5</span></div>
+      <div class="lc-bottom"><div class="mini-bar"><div style="width:${n / TN * 100}%"></div></div><span class="lc-count">${n}/${TN}</span></div>
     </button>`;
   }).join('')}</div>` : `<div class="empty"><div>🗂️</div>Bu boʻlimda hozircha dars yoʻq</div>`}
   `;
@@ -1280,9 +1284,9 @@ function lessonHeadHTML(day) {
   const st = me(), n = P.tasksDone(st, day);
   return `<div class="lh">
       <div><div class="lh-day">Day ${day} / ${TOTAL}</div><h2>${esc(TOPICS[day - 1])}</h2></div>
-      <div class="lh-count" data-count-day="${day}">${n}/5</div>
+      <div class="lh-count" data-count-day="${day}">${n}/${TN}</div>
     </div>
-    <div class="lh-bar"><div data-bar-day="${day}" style="width:${n / 5 * 100}%"></div></div>`;
+    <div class="lh-bar"><div data-bar-day="${day}" style="width:${n / TN * 100}%"></div></div>`;
 }
 function tasksHTML(day) {
   const st = me(), l = Store.lesson(st, day, false), sub = P.submitted(st, day);
@@ -1312,17 +1316,17 @@ function submitBtnHTML(day) {
   const st = me();
   if (P.submitted(st, day)) return `<div class="submitted-badge">✓ Topshirilgan · ${fmtDate(st.lessons[day].submittedAt)}</div>`;
   const n = P.tasksDone(st, day);
-  const sub = n < 5 ? `${n}/5 bajarildi — barcha vazifalarni belgilang`
-            : day < TOTAL ? `Keyingi kunni ochish → Day ${day + 1}` : 'Kursni yakunlash 🎓';
-  return `<button class="btn btn-submit ${n < 5 ? 'disabled' : ''}" data-action="submit" data-day="${day}">SUBMIT HOMEWORK<small>${sub}</small></button>`;
+  const sub = n < TN ? `${n}/${TN} · Submit your homework to unlock the next day`
+            : day < TOTAL ? `Submit your homework to unlock the next day → Day ${day + 1}` : 'Kursni yakunlash 🎓';
+  return `<button class="btn btn-submit ${n < TN ? 'disabled' : ''}" data-action="submit" data-day="${day}">SUBMIT HOMEWORK<small>${sub}</small></button>`;
 }
 /** Vazifa belgilanganda faqat kerakli qismlarni yangilash (textarea fokusini saqlaydi) */
 function refreshLessonParts(day) {
   const st = me(), n = P.tasksDone(st, day);
   $$(`[data-tasks-day="${day}"]`).forEach(el => el.innerHTML = tasksHTML(day));
   $$(`[data-footer-day="${day}"]`).forEach(el => el.innerHTML = submitBtnHTML(day));
-  $$(`[data-count-day="${day}"]`).forEach(el => el.textContent = `${n}/5`);
-  $$(`[data-bar-day="${day}"]`).forEach(el => el.style.width = (n / 5 * 100) + '%');
+  $$(`[data-count-day="${day}"]`).forEach(el => el.textContent = `${n}/${TN}`);
+  $$(`[data-bar-day="${day}"]`).forEach(el => el.style.width = (n / TN * 100) + '%');
 }
 
 /* ---- Sheet boshqaruvi ---- */
@@ -1330,7 +1334,7 @@ function openLesson(day) {
   const st = me();
   if (!P.unlocked(st, day)) {
     Haptic.err();
-    return toast(`🔒 Avval Day ${day - 1} ni topshiring`);
+    return toast(`🔒 Submit your homework to unlock the next day (Day ${day - 1})`);
   }
   App.sheet = { type:'lesson', day };
   renderSheet(); showSheet(); Haptic.tap();
@@ -1397,7 +1401,7 @@ function toggleTask(day, i) {
   l.tasks[i] ? Haptic.tap() : Haptic.sel();
   refreshLessonParts(day);
   if (App.page !== 'submit') renderStudent(); else updateNavDot();
-  if (l.tasks.every(Boolean)) toast('🎯 5/5! Endi “Submit Homework” tugmasini bosing');
+  if (l.tasks.every(Boolean)) toast(`🎯 ${TN}/${TN}! Endi “Submit Homework” tugmasini bosing`);
 }
 let noteTimer = null;
 function saveNote(day, text) {
@@ -1414,10 +1418,10 @@ async function submitLesson(day, btn) {
   if (!P.unlocked(st, day)) return toast('🔒 Bu dars hali qulflangan');
   const l = Store.lesson(st, day);
   const n = l.tasks.filter(Boolean).length;
-  if (n < 5) {
+  if (n < TN) {
     Haptic.err();
     if (btn) { btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake'); }
-    return toast(`Avval barcha vazifalarni belgilang (${n}/5)`);
+    return toast(`Submit your homework to unlock the next day (${n}/${TN})`);
   }
   if (!l.note.trim()) {
     const ok = await confirmDialog('Writing matni yoki havola qoldirmadingiz. Baribir topshirasizmi?');
@@ -1468,7 +1472,7 @@ function mapHTML(st, action) {
     const d = i + 1, cls = P.submitted(st, d) ? 'done' : (!all && d === cur ? 'cur' : '');
     return `<i class="${cls}" data-action="${action}" data-day="${d}" data-code="${esc(st.code)}">${d}</i>`;
   }).join('')}</div>
-  <div class="legend"><span><em class="d"></em>Topshirilgan</span><span><em class="c"></em>Joriy</span><span><em></em>Bajarilmagan</span></div>`;
+  <div class="legend"><span><em class="d"></em>Topshirilgan</span><span><em class="c"></em>Joriy</span><span><em></em>Qulflangan</span></div>`;
 }
 function renderProfile() {
   const st = me(), u = tgUser(), demo = App.session.demo;
@@ -1512,7 +1516,7 @@ function renderStudent() {
 function updateNavDot() {
   const st = me(); if (!st) return;
   const cur = P.current(st);
-  $('#navDot').hidden = !(!P.submitted(st, cur) && P.tasksDone(st, cur) === 5);
+  $('#navDot').hidden = !(!P.submitted(st, cur) && P.tasksDone(st, cur) === TN);
 }
 function go(page) {
   if (App.page === page) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
@@ -1584,7 +1588,7 @@ function studentRowsHTML() {
       <div class="avatar">${esc(initials(s.name))}</div>
       <div class="sr-mid">
         <div class="sr-name">${esc(s.name)} ${isToday ? '<span class="pill">faol</span>' : ''}</div>
-        <div class="sr-meta">${esc(s.code)} · ${P.allDone(s) ? '🎓 Yakunlagan' : `Day ${cur} (${P.tasksDone(s, cur)}/5)`} · ${ago(s.lastActive)}</div>
+        <div class="sr-meta">${esc(s.code)} · ${P.allDone(s) ? '🎓 Yakunlagan' : `Day ${cur} (${P.tasksDone(s, cur)}/${TN})`} · ${ago(s.lastActive)}</div>
         <div class="mini-bar"><div style="width:${done / TOTAL * 100}%"></div></div>
       </div>
       <div class="sr-right"><b>${done}<span class="muted small">/36</span></b>${pend ? `<span class="badge">${pend} ⏳</span>` : ''}</div>
@@ -1693,7 +1697,7 @@ function teacherStudentHTML(code) {
   </div>
   <div class="stat-grid three">
     <div class="card stat"><b>${P.doneCount(st)}/36</b><span>Bajarilgan</span></div>
-    <div class="card stat"><b>${P.allDone(st) ? '🎓' : 'Day ' + cur}</b><span>${P.allDone(st) ? 'Yakunlagan' : `Hozir · ${P.tasksDone(st, cur)}/5`}</span></div>
+    <div class="card stat"><b>${P.allDone(st) ? '🎓' : 'Day ' + cur}</b><span>${P.allDone(st) ? 'Yakunlagan' : `Hozir · ${P.tasksDone(st, cur)}/${TN}`}</span></div>
     <div class="card stat"><b>${P.streak(st)}🔥</b><span>Streak</span></div>
   </div>
   <h3 class="sec-title">36 kunlik progress</h3>
