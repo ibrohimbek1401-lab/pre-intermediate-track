@@ -9,8 +9,9 @@
  *   PUT  /api/student/:code          → progressni saqlash (feedback maydonlari serverda qoladi)
  *   GET  /api/students        [T]    → barcha oʻquvchilar
  *   POST /api/feedback        [T]    → { code, day, text }
- *   GET  /api/settings               → { teacherMessage }
- *   PUT  /api/settings        [T]    → { teacherMessage }
+ *   GET  /api/settings               → { teacherMessage, materials }
+ *   PUT  /api/settings        [T]    → { teacherMessage?, materials? }   materials = { "1": "matn/havolalar", ... }
+ *   cron 15:00 UTC (20:00 Toshkent)  → bugun topshirmaganlarga eslatma
  *   POST /tg/:WEBHOOK_SECRET         → Telegram webhook
  *   [T] = "X-Teacher-Code" header talab qilinadi
  */
@@ -83,6 +84,40 @@ async function notifyTeachers(env, st, day) {
   }
 }
 
+/* ---------- Kunlik eslatma ---------- */
+const TZ_MS = 5 * 3600e3; // Toshkent UTC+5
+const tzDay = ts => new Date(ts + TZ_MS).toISOString().slice(0, 10);
+function streakOf(st, now) {
+  const days = new Set(Object.values(st.lessons || {}).filter(l => l.submittedAt).map(l => tzDay(l.submittedAt)));
+  let t = now; if (!days.has(tzDay(t))) t -= 864e5;
+  let n = 0; while (days.has(tzDay(t))) { n++; t -= 864e5; }
+  return n;
+}
+async function sendReminders(env) {
+  const now = Date.now(), today = tzDay(now);
+  const { results } = await env.DB.prepare('SELECT data FROM students').all();
+  let sent = 0;
+  for (const r of results) {
+    const st = JSON.parse(r.data);
+    if (!st.tgId) continue;
+    const ls = st.lessons || {};
+    const done = Object.values(ls).filter(l => l.submittedAt);
+    if (done.length >= 36) continue;                                       // kursni tugatgan
+    if (done.some(l => tzDay(l.submittedAt) === today)) continue;          // bugun topshirgan
+    if (st.lastActive && now - st.lastActive > 14 * 864e5) continue;       // 2 haftadan beri kirmagan — bezovta qilmaymiz
+    let cur = 1; while (cur < 36 && ls[cur]?.submittedAt) cur++;
+    const streak = streakOf(st, now);
+    const text =
+      `⏰ <b>${esc((st.name || '').split(' ')[0])}</b>, bugungi uy vazifasi hali topshirilmadi!\n\n` +
+      `📘 <b>Day ${cur}</b> · ${esc(TOPICS[cur - 1] || '')}\n` +
+      (streak ? `🔥 Streak: <b>${streak}</b> kun — uzib qoʻymang!` : `💪 Bugun boshlang — 6 ta vazifa, bir necha daqiqa.`) +
+      `\n\n<i>Submit your homework to unlock the next day.</i>`;
+    const res = await tg(env, 'sendMessage', { chat_id: st.tgId, text, parse_mode: 'HTML', reply_markup: appButton(env, '📖 Darsni ochish') });
+    if (res.ok) sent++;
+  }
+  return sent;
+}
+
 /* Mijozdan kelgan oʻquvchi maʼlumotini serverdagisi bilan birlashtirish */
 function mergeStudent(server, client) {
   const out = { ...(server || {}), ...client, lessons: {} };
@@ -132,6 +167,9 @@ async function handleUpdate(env, upd) {
 }
 
 export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(sendReminders(env));
+  },
   async fetch(req, env) {
     const url = new URL(req.url);
     const p = url.pathname.replace(/\/+$/, '');
@@ -200,11 +238,23 @@ export default {
       }
 
       if (p === '/api/settings') {
-        if (req.method === 'GET') return json({ teacherMessage: await getSetting(env, 'teacherMessage') });
+        if (req.method === 'GET') {
+          let materials = {};
+          try { materials = JSON.parse(await getSetting(env, 'materials', '{}')); } catch (e) {}
+          return json({ teacherMessage: await getSetting(env, 'teacherMessage'), materials });
+        }
         if (req.method === 'PUT') {
           if (!isTeacher(req, env)) return json({ error: 'unauthorized' }, 401);
-          const { teacherMessage } = await req.json();
-          await setSetting(env, 'teacherMessage', String(teacherMessage || '').slice(0, 2000));
+          const body = await req.json();
+          if ('teacherMessage' in body) await setSetting(env, 'teacherMessage', String(body.teacherMessage || '').slice(0, 2000));
+          if (body.materials && typeof body.materials === 'object') {
+            const m = {};
+            for (const [d, t] of Object.entries(body.materials)) {
+              const txt = String(t || '').trim().slice(0, 3000);
+              if (+d >= 1 && +d <= 36 && txt) m[+d] = txt;
+            }
+            await setSetting(env, 'materials', JSON.stringify(m));
+          }
           return json({ ok: true });
         }
       }

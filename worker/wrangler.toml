@@ -3,6 +3,10 @@ main = "src/index.js"
 compatibility_date = "2026-11-01"
 workers_dev = true
 
+# Har kuni 20:00 (Toshkent, UTC+5) — topshirmaganlarga eslatma
+[triggers]
+crons = ["0 15 * * *"]
+
 [vars]
 APP_URL = "https://ibrohimbek1401-lab.github.io/pre-intermediate-track/"
 
