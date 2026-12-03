@@ -227,6 +227,18 @@ export default {
       if ((m = p.match(/^\/api\/student\/([A-Za-z0-9]+)$/))) {
         const code = m[1].toUpperCase();
         if (!CODE_RE.test(code)) return json({ error: 'bad code' }, 400);
+        if (isTeacher(req, env)) {
+          // Oʻqituvchi kod yaratadi / koʻradi — hech qachon oʻz Telegramiga bogʻlamaymiz
+          const server = await getStudent(env, code);
+          if (req.method === 'GET') return json(server);
+          if (req.method === 'PUT') {
+            const body = await req.json().catch(() => ({}));
+            const st = server || { code, tgId: null, createdAt: Date.now(), lastActive: null, lessons: {} };
+            if (body && body.name) st.name = String(body.name).slice(0, 60);
+            await putStudent(env, st);
+            return json(st);
+          }
+        }
         const user = await tgUserFrom(req, env);
         if (!user) return NOT_TG();
         const server = await getStudent(env, code);

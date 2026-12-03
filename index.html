@@ -1814,8 +1814,9 @@ function genCode() {
   const st = { code, name, tgId:null, createdAt: Date.now(), lastActive: null, lessons:{} };
   Store.db.students[code] = st; Sync.pushStudent(st, true);
   $('#tNewName').value = '';
-  $('#tCodeOut').innerHTML = `<div class="code-out"><span>${code}</span><button class="btn btn-sm btn-primary" data-action="t-copy" data-text="${code}">Nusxalash</button></div>
-    <p class="muted small" style="margin-top:6px">${esc(name)} shu kod bilan kirishi mumkin.</p>`;
+  const invite = `Salom, ${name}! 👋\n\nPre-Intermediate Track’ga xush kelibsiz.\n1) Botni oching: https://t.me/${CONFIG.BOT_USERNAME}\n2) /start bosing va “Ilovani ochish” tugmasini bosing\n3) Ismingizni va kodingizni yozing: ${code}`;
+  $('#tCodeOut').innerHTML = `<div class="code-out"><span>${code}</span><button class="btn btn-sm btn-primary" data-action="t-copy" data-text="${esc(invite)}">Taklifni nusxalash</button></div>
+    <p class="muted small" style="margin-top:6px">${esc(name)} shu kod bilan kiradi. Tugma bot havolasi va kodni birga nusxalaydi — oʻquvchiga yuboring.</p>`;
   $('#tStats').innerHTML = teacherStatsHTML();
   Haptic.ok();
 }
