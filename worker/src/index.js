@@ -307,7 +307,8 @@ export default {
         if (!isTeacher(req, env)) return json({ error: 'unauthorized' }, 401);
         const r = await tg(env, 'setWebhook', { url: `${url.origin}/tg/${env.WEBHOOK_SECRET}`, secret_token: env.WEBHOOK_SECRET,
           allowed_updates: ['message', 'callback_query'] });
-        return json(r);
+        const info = await tg(env, 'getWebhookInfo', {});
+        return json({ set: r.ok, allowed_updates: info.result?.allowed_updates || 'all', pending: info.result?.pending_update_count, last_error: info.result?.last_error_message || null });
       }
 
       let m;
