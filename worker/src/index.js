@@ -93,8 +93,11 @@ async function tg(env, method, body) {
   });
   return r.json().catch(() => ({}));
 }
+/** Har 10 daqiqada oʻzgaradigan ?v= — Telegram (ayniqsa Mac) eski sahifani keshdan olmasin */
+const appUrl = (env, teacher = false) =>
+  env.APP_URL + '?' + (teacher ? 'mode=teacher&' : '') + 'v=' + Math.floor(Date.now() / 600000);
 const appButton = (env, text = '📚 Ilovani ochish', teacher = false) =>
-  ({ inline_keyboard: [[{ text, web_app: { url: env.APP_URL + (teacher ? '?mode=teacher' : '') } }]] });
+  ({ inline_keyboard: [[{ text, web_app: { url: appUrl(env, teacher) } }]] });
 
 async function notifyTeachers(env, st, day) {
   const l = st.lessons[day];
@@ -166,6 +169,8 @@ async function handleUpdate(env, upd) {
   const msg = upd.message;
   if (!msg || !msg.text) return;
   const chat_id = msg.chat.id, text = msg.text.trim();
+  // Pastdagi "Ochish" menyu tugmasini ham yangi manzilga yangilab qoʻyamiz
+  await tg(env, 'setChatMenuButton', { chat_id, menu_button: { type: 'web_app', text: 'Ochish', web_app: { url: appUrl(env) } } });
 
   const ASK_CODE = '🔑 Oʻqituvchi kodini yuboring:';
   const isTeacherCmd = /^\/teacher(@\w+)?(\s|$)/.test(text);
