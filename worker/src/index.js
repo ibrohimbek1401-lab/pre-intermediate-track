@@ -12,8 +12,8 @@
  *         kod birinchi saqlagan Telegram akkauntga bogʻlanadi, boshqa akkaunt kira olmaydi
  *   GET  /api/students        [T]    → barcha oʻquvchilar
  *   POST /api/feedback        [T]    → { code, day, text }
- *   GET  /api/settings               → { teacherMessage, materials }
- *   PUT  /api/settings        [T]    → { teacherMessage?, materials? }   materials = { "1": "matn/havolalar", ... }
+ *   GET  /api/settings               → { teacherMessage, materials, topics }
+ *   PUT  /api/settings        [T]    → { teacherMessage?, materials?, topics? }   topics = { "7": "Yangi nom" }   materials = { "1": "matn/havolalar", ... }
  *   cron 15:00 UTC (20:00 Toshkent)  → bugun topshirmaganlarga eslatma
  *   POST /tg/:WEBHOOK_SECRET         → Telegram webhook
  *   [T] = "X-Teacher-Code" header talab qilinadi
@@ -81,6 +81,11 @@ async function getSetting(env, k, def = '') {
 async function setSetting(env, k, v) {
   await env.DB.prepare('INSERT INTO settings (k, v) VALUES (?1, ?2) ON CONFLICT(k) DO UPDATE SET v = ?2').bind(k, v).run();
 }
+/** Oʻqituvchi oʻzgartirgan mavzu nomlari (boʻlmasa standart TOPICS) */
+async function topicsOf(env) {
+  let t = {}; try { t = JSON.parse(await getSetting(env, 'topics', '{}')); } catch (e) {}
+  return d => t[d] || TOPICS[d - 1] || '';
+}
 async function teacherChats(env) {
   const { results } = await env.DB.prepare('SELECT chat_id FROM teachers').all();
   return results.map(r => r.chat_id);
@@ -102,9 +107,10 @@ const appButton = (env, text = '📚 Ilovani ochish', teacher = false) =>
 async function notifyTeachers(env, st, day) {
   const l = st.lessons[day];
   const note = (l.note || '').trim();
+  const topic = await topicsOf(env);
   const text =
     `✅ <b>${esc(st.name)}</b> (${esc(st.code)}) — <b>Day ${day}</b> topshirildi\n` +
-    `📘 ${esc(TOPICS[day - 1] || '')}\n` +
+    `📘 ${esc(topic(day))}\n` +
     `📈 Progress: ${Object.values(st.lessons).filter(x => x.submittedAt).length}/36\n\n` +
     (note ? `✍️ ${esc(note.slice(0, 1500))}${note.length > 1500 ? '…' : ''}` : '<i>Izoh/havola qoldirilmagan</i>');
   for (const chat_id of await teacherChats(env)) {
@@ -126,6 +132,7 @@ async function sendReminders(env) {
   const now = Date.now(), today = tzDay(now);
   const { results } = await env.DB.prepare('SELECT data FROM students').all();
   let sent = 0;
+  const topic = await topicsOf(env);
   for (const r of results) {
     const st = JSON.parse(r.data);
     if (!st.tgId) continue;
@@ -138,7 +145,7 @@ async function sendReminders(env) {
     const streak = streakOf(st, now);
     const text =
       `⏰ <b>${esc((st.name || '').split(' ')[0])}</b>, bugungi uy vazifasi hali topshirilmadi!\n\n` +
-      `📘 <b>Day ${cur}</b> · ${esc(TOPICS[cur - 1] || '')}\n` +
+      `📘 <b>Day ${cur}</b> · ${esc(topic(cur))}\n` +
       (streak ? `🔥 Streak: <b>${streak}</b> kun — uzib qoʻymang!` : `💪 Bugun boshlang — 6 ta vazifa, bir necha daqiqa.`) +
       `\n\n<i>Submit your homework to unlock the next day.</i>`;
     const res = await tg(env, 'sendMessage', { chat_id: st.tgId, text, parse_mode: 'HTML', reply_markup: appButton(env, '📖 Darsni ochish') });
@@ -396,7 +403,9 @@ export default {
         if (req.method === 'GET') {
           let materials = {};
           try { materials = JSON.parse(await getSetting(env, 'materials', '{}')); } catch (e) {}
-          return json({ teacherMessage: await getSetting(env, 'teacherMessage'), materials });
+          let topics = {};
+          try { topics = JSON.parse(await getSetting(env, 'topics', '{}')); } catch (e) {}
+          return json({ teacherMessage: await getSetting(env, 'teacherMessage'), materials, topics });
         }
         if (req.method === 'PUT') {
           if (!isTeacher(req, env)) return json({ error: 'unauthorized' }, 401);
@@ -409,6 +418,14 @@ export default {
               if (+d >= 1 && +d <= 36 && txt) m[+d] = txt;
             }
             await setSetting(env, 'materials', JSON.stringify(m));
+          }
+          if (body.topics && typeof body.topics === 'object') {
+            const t = {};
+            for (const [d, v] of Object.entries(body.topics)) {
+              const txt = String(v || '').trim().slice(0, 80);
+              if (+d >= 1 && +d <= 36 && txt) t[+d] = txt;
+            }
+            await setSetting(env, 'topics', JSON.stringify(t));
           }
           return json({ ok: true });
         }

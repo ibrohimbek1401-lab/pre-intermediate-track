@@ -450,7 +450,7 @@ a{color:var(--accent-d)}
 .wcount.ok{color:var(--accent-d)}
 .mat-body{background:var(--bg);box-shadow:var(--inset);border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.55;white-space:pre-line;word-break:break-word}
 .mat-body a{font-weight:700;color:var(--accent-d)}
-select.input{appearance:none;-webkit-appearance:none;border-radius:16px;font-weight:600}
+select.input{appearance:none;-webkit-appearance:none;border-radius:16px;font-weight:600;color:var(--text)}
 [hidden]{display:none!important}
 /* ---------- TUNGI REJIM (qahvarang neumorphic) ---------- */
 body.dark{
@@ -901,6 +901,7 @@ const Sync = {
       const r = await this.req('GET', '/api/settings');
       Store.db.settings.teacherMessage = r.teacherMessage || '';
       Store.db.settings.materials = r.materials || {};
+      Store.db.settings.topics = r.topics || {};
       Store.persist();
     } catch (e) {}
   },
@@ -1011,9 +1012,13 @@ function finishOnboarding() {
 /* =========================================================
    2a. KIRISH (LOGIN)
    ========================================================= */
+/** Oʻqituvchi oʻzgartirgan nom boʻlsa — oʻsha, aks holda standart mavzu */
+const topicOf = d => ((Store.db.settings.topics || {})[d] || TOPICS[d - 1] || '');
 function matDayChanged() {
   App.matDay = +$('#tMatDay').value;
   $('#tMat').value = (Store.db.settings.materials || {})[App.matDay] || '';
+  $('#tTopic').value = (Store.db.settings.topics || {})[App.matDay] || '';
+  $('#tTopic').placeholder = TOPICS[App.matDay - 1];
 }
 const ACCESS_MSG = {
   401: 'Ilovani Telegram ichida, @' + CONFIG.BOT_USERNAME + ' botidagi tugma orqali oching.',
@@ -1261,7 +1266,7 @@ function renderHome() {
     <div class="avatar">${avatarHTML(st.name)}</div>
     <div class="hello-txt">
       <div class="hello-name">Salom, ${esc(firstName(st.name))}! 👋</div>
-      <div class="hello-sub">${all ? 'Barcha 36 dars yakunlandi 🎓' : `Bugun <b>Dars #${cur}</b> · ${esc(TOPICS[cur - 1])}`}</div>
+      <div class="hello-sub">${all ? 'Barcha 36 dars yakunlandi 🎓' : `Bugun <b>Dars #${cur}</b> · ${esc(topicOf(cur))}`}</div>
     </div>
     ${App.session.demo ? '<span class="pill demo">DEMO</span>' : ''}
     ${themeBtnHTML()}
@@ -1318,7 +1323,7 @@ function renderLessons() {
     return `<button class="lcard s-${s}" data-action="open-lesson" data-day="${d}">
       ${s === 'open' && d === cur ? '<span class="lc-tag">BUGUN</span>' : ''}
       <div class="lc-top"><span class="lc-day">Day ${d}</span><span class="lc-right">${l && l.feedback ? '<span class="lc-fb" title="Oʻqituvchi izohi bor">💬</span>' : ''}<span class="lc-ico">${ico}</span></span></div>
-      <div class="lc-topic">${esc(TOPICS[d - 1])}</div>
+      <div class="lc-topic">${esc(topicOf(d))}</div>
       <div class="lc-bottom"><div class="mini-bar"><div style="width:${n / TN * 100}%"></div></div><span class="lc-count">${n}/${TN}</span></div>
     </button>`;
   }).join('')}</div>` : `<div class="empty"><div>🗂️</div>Bu boʻlimda hozircha dars yoʻq</div>`}
@@ -1331,7 +1336,7 @@ function renderLessons() {
 function lessonHeadHTML(day) {
   const st = me(), n = P.tasksDone(st, day);
   return `<div class="lh">
-      <div><div class="lh-day">Day ${day} / ${TOTAL}</div><h2>${esc(TOPICS[day - 1])}</h2></div>
+      <div><div class="lh-day">Day ${day} / ${TOTAL}</div><h2>${esc(topicOf(day))}</h2></div>
       <div class="lh-count" data-count-day="${day}">${n}/${TN}</div>
     </div>
     <div class="lh-bar"><div data-bar-day="${day}" style="width:${n / TN * 100}%"></div></div>`;
@@ -1526,7 +1531,7 @@ function renderSubmit() {
     const l = st.lessons[d];
     return `<button class="card hist" data-action="open-lesson" data-day="${d}">
       <div class="hist-day"><small>DAY</small>${d}</div>
-      <div class="hist-mid"><b>${esc(TOPICS[d - 1])}</b><p>${l.note ? esc(l.note) : 'Izoh qoldirilmagan'}</p>
+      <div class="hist-mid"><b>${esc(topicOf(d))}</b><p>${l.note ? esc(l.note) : 'Izoh qoldirilmagan'}</p>
         <div style="margin-top:6px">${l.feedback ? '<span class="pill">💬 Izoh bor</span>' : '<span class="pill warn">⏳ Kutilmoqda</span>'} <span class="muted small">${fmtDate(l.submittedAt)}</span></div>
       </div>
     </button>`;
@@ -1681,7 +1686,7 @@ function subCardHTML(st, d, showName) {
       ${l.feedback ? '' : '<span class="pill warn">yangi</span>'}
       <span class="sc-time">${fmtDate(l.submittedAt)}</span>
     </div>
-    <div class="sc-topic">${esc(TOPICS[d - 1])} · ${TASKS.map((t, i) => l.tasks[i] ? t.icon : '▫️').join(' ')}</div>
+    <div class="sc-topic">${esc(topicOf(d))} · ${TASKS.map((t, i) => l.tasks[i] ? t.icon : '▫️').join(' ')}</div>
     <div class="note-view">${l.note ? linkify(l.note) : '<i class="muted">Izoh/havola qoldirilmagan</i>'}</div>
     ${fbEditorHTML(st.code, d, l)}
   </article>`;
@@ -1710,10 +1715,13 @@ function tBodyHTML() {
   </section>
   <section class="card set-card">
     <h3>📎 Dars materiallari</h3>
-    <p>Har bir kun uchun podkast, transcript, test havolalarini yozing — oʻquvchi darsni ochganda vazifalar tepasida koʻradi.</p>
+    <p>Kunni tanlang, mavzu nomini oʻzgartiring (boʻsh qoldirsangiz — standart nom) va podkast, transcript, test havolalarini yozing. Oʻquvchi darsni ochganda koʻradi.</p>
     <select class="input" id="tMatDay" onchange="matDayChanged()" style="margin-bottom:10px">
-      ${Array.from({ length: TOTAL }, (_, i) => `<option value="${i + 1}" ${App.matDay === i + 1 ? 'selected' : ''}>Day ${i + 1} · ${esc(TOPICS[i])}${(Store.db.settings.materials || {})[i + 1] ? ' ✓' : ''}</option>`).join('')}
+      ${Array.from({ length: TOTAL }, (_, i) => `<option value="${i + 1}" ${App.matDay === i + 1 ? 'selected' : ''}>Day ${i + 1} · ${esc(topicOf(i + 1))}${(Store.db.settings.materials || {})[i + 1] ? ' ✓' : ''}</option>`).join('')}
     </select>
+    <div class="note-label" style="margin:2px 4px 6px">✏️ Mavzu nomi</div>
+    <input class="input" id="tTopic" maxlength="80" style="margin-bottom:10px" placeholder="${esc(TOPICS[App.matDay - 1])}" value="${esc((Store.db.settings.topics || {})[App.matDay] || '')}">
+    <div class="note-label" style="margin:2px 4px 6px">🔗 Materiallar va havolalar</div>
     <textarea class="fb-input" id="tMat" style="min-height:120px" placeholder="Masalan:&#10;🎬 Podcast: https://youtube.com/...&#10;🎧 Transcript: https://...&#10;📝 Test: https://...">${esc((Store.db.settings.materials || {})[App.matDay] || '')}</textarea>
     <div style="text-align:right;margin-top:8px"><button class="btn btn-sm btn-primary" data-action="t-save-mat">Saqlash</button></div>
   </section>
@@ -1917,11 +1925,14 @@ document.addEventListener('click', e => {
     }
     case 't-save-mat': {
       const d = +$('#tMatDay').value, t = $('#tMat').value.trim();
+      const nm = $('#tTopic').value.trim().slice(0, 80);
       const m = { ...(Store.db.settings.materials || {}) };
       if (t) m[d] = t; else delete m[d];
-      Store.db.settings.materials = m;
+      const tp = { ...(Store.db.settings.topics || {}) };
+      if (nm && nm !== TOPICS[d - 1]) tp[d] = nm; else delete tp[d];   // boʻsh = standart nom
+      Store.db.settings.materials = m; Store.db.settings.topics = tp;
       Store.persist();
-      Sync.pushSettings({ materials: m }).then(ok => { if (ok) { Haptic.ok(); toast(`📎 Day ${d} materiallari saqlandi`); renderTeacher(); } });
+      Sync.pushSettings({ materials: m, topics: tp }).then(ok => { if (ok) { Haptic.ok(); toast(`📎 Day ${d} saqlandi`); renderTeacher(); } });
       break;
     }
     case 't-save-msg':
