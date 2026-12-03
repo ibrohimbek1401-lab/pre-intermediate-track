@@ -167,8 +167,16 @@ async function handleUpdate(env, upd) {
   if (!msg || !msg.text) return;
   const chat_id = msg.chat.id, text = msg.text.trim();
 
-  if (text.startsWith('/teacher')) {
-    const code = text.split(/\s+/)[1] || '';
+  const ASK_CODE = '🔑 Oʻqituvchi kodini yuboring:';
+  const isTeacherCmd = /^\/teacher(@\w+)?(\s|$)/.test(text);
+  const replyingToAsk = msg.reply_to_message?.text === ASK_CODE;
+  const plainCode = text === env.TEACHER_CODE;           // kodni oʻzini yuborsa ham boʻladi
+  if (isTeacherCmd || replyingToAsk || plainCode) {
+    const code = isTeacherCmd ? (text.split(/\s+/)[1] || '') : text;
+    if (isTeacherCmd && !code) {                          // faqat /teacher bosildi — kodni soʻraymiz
+      await tg(env, 'sendMessage', { chat_id, text: ASK_CODE, reply_markup: { force_reply: true, input_field_placeholder: 'Kod' } });
+      return;
+    }
     await tg(env, 'deleteMessage', { chat_id, message_id: msg.message_id }); // kodni chatda qoldirmaslik
     if (code === env.TEACHER_CODE) {
       await env.DB.prepare('INSERT OR IGNORE INTO teachers (chat_id, name, created) VALUES (?, ?, ?)')
@@ -177,7 +185,8 @@ async function handleUpdate(env, upd) {
         text: '✅ Siz <b>oʻqituvchi</b> sifatida ulandingiz.\nOʻquvchilar uy vazifasini topshirganda xabar shu yerga keladi.',
         reply_markup: appButton(env, '👩‍🏫 Oʻqituvchi paneli', true) });
     } else {
-      await tg(env, 'sendMessage', { chat_id, text: '❌ Kod notoʻgʻri. Format: /teacher KOD' });
+      await tg(env, 'sendMessage', { chat_id, text: '❌ Kod notoʻgʻri (katta-kichik harf muhim).' });
+      await tg(env, 'sendMessage', { chat_id, text: ASK_CODE, reply_markup: { force_reply: true, input_field_placeholder: 'Kod' } });
     }
     return;
   }
