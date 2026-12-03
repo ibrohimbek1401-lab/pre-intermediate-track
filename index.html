@@ -855,7 +855,7 @@ const Sync = {
   async pullStudent(code) {
     if (!this.on()) return Store.student(code);
     try { const srv = await this.req('GET', '/api/student/' + encodeURIComponent(code)); if (srv) this.applyServerStudent(srv); }
-    catch (e) { if (e.status === 401 || e.status === 403) accessDenied(e.status); }
+    catch (e) { if ([401, 403, 404].includes(e.status)) accessDenied(e.status); }
     return Store.student(code);
   },
 
@@ -871,7 +871,7 @@ const Sync = {
         this.pending.delete(code);
         try { this.applyServerStudent(await this.req('PUT', '/api/student/' + encodeURIComponent(code), Store.student(code))); }
         catch (e) {
-          if (e.status === 401 || e.status === 403) { accessDenied(e.status); return res(); }
+          if ([401, 403, 404].includes(e.status)) { accessDenied(e.status); return res(); }
           this.pending.add(code); this.timers[code] = setTimeout(() => this.pushStudent(Store.student(code)), 8000);
         }
         res();
@@ -1017,7 +1017,8 @@ function matDayChanged() {
 }
 const ACCESS_MSG = {
   401: 'Ilovani Telegram ichida, @' + CONFIG.BOT_USERNAME + ' botidagi tugma orqali oching.',
-  403: 'Bu kod boshqa Telegram akkauntga bogʻlangan. Kodingizni tekshiring yoki oʻqituvchingizga murojaat qiling.'
+  403: 'Bu kod boshqa Telegram akkauntga bogʻlangan. Kodingizni tekshiring yoki oʻqituvchingizga murojaat qiling.',
+  404: 'Bunday kod topilmadi. Kirish kodini oʻqituvchingizdan oling.'
 };
 /** Server oʻquvchini rad etdi — sessiyani yopib, sababini koʻrsatamiz */
 function accessDenied(status) {
@@ -1094,7 +1095,7 @@ async function doLogin() {
     const srv = await Sync.req('GET', '/api/student/' + encodeURIComponent(code));
     if (srv) Sync.applyServerStudent(srv);
   } catch (e) {
-    if (e.status === 401 || e.status === 403) { busy(false); return err(ACCESS_MSG[e.status]); }
+    if ([401, 403, 404].includes(e.status)) { busy(false); return err(ACCESS_MSG[e.status]); }
     // internet yoʻq — oflayn davom etamiz, server keyin tekshiradi
   }
   busy(false);
@@ -1730,7 +1731,7 @@ function tBodyHTML() {
   </section>
   <section class="card set-card">
     <h3>🔑 Yangi oʻquvchi kodi</h3>
-    <p>Oʻquvchi ismini yozing — tizim boʻsh kod yaratadi (PI101, PI102…). Kodni oʻquvchiga yuboring.</p>
+    <p>Oʻquvchi ismini yozing — tizim tasodifiy kod yaratadi (masalan PI4827). Faqat shu kodlar bilan kirish mumkin — begona kira olmaydi.</p>
     <input class="input" id="tNewName" placeholder="Oʻquvchi ismi" maxlength="40">
     <div style="text-align:right;margin-top:8px"><button class="btn btn-sm btn-primary" data-action="t-gen-code">Kod yaratish</button></div>
     <div id="tCodeOut"></div>
@@ -1809,8 +1810,8 @@ async function saveFeedback(btn) {
 function genCode() {
   const name = $('#tNewName').value.trim();
   if (!name) { Haptic.err(); return toast('Oʻquvchi ismini kiriting'); }
-  let n = 101; while (Store.db.students['PI' + n]) n++;
-  const code = 'PI' + n;
+  // Tasodifiy 4 xonali kod — ketma-ket emas, begona taxmin qila olmasin
+  let code; do { code = 'PI' + (1000 + Math.floor(Math.random() * 9000)); } while (Store.db.students[code]);
   const st = { code, name, tgId:null, createdAt: Date.now(), lastActive: null, lessons:{} };
   Store.db.students[code] = st; Sync.pushStudent(st, true);
   $('#tNewName').value = '';

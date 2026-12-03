@@ -242,7 +242,8 @@ export default {
         const user = await tgUserFrom(req, env);
         if (!user) return NOT_TG();
         const server = await getStudent(env, code);
-        if (server && server.tgId && String(server.tgId) !== String(user.id)) return BOUND();
+        if (!server) return json({ error: 'unknown_code' }, 404);   // faqat oʻqituvchi yaratgan kodlar
+        if (server.tgId && String(server.tgId) !== String(user.id)) return BOUND();
         if (req.method === 'GET') return json(server);
         if (req.method === 'PUT') {
           const body = await req.json();
