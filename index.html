@@ -3,7 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#F6F2E9">
+<meta name="theme-color" content="#C4AE9F">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
 <title>Pre-Intermediate Track</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
@@ -314,6 +317,131 @@ body.dark .toast{background:#EDF3EF;color:#121815}
 .cdlg-box{background:var(--card);border-radius:20px;padding:20px;max-width:340px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.25)}
 .cdlg-box p{font-size:15.5px;margin-bottom:16px;line-height:1.45}
 .cdlg-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* =========================================================
+   NEUMORPHIC BEJ-JIGARRANG MAVZU (yuqoridagi uslublarni ustidan yozadi)
+   ========================================================= */
+:root,body.dark{
+  --bg:#C4AE9F; --bg2:#B8A090; --card:#C4AE9F; --text:#4A2410; --muted:#7A5A47; --line:rgba(74,36,16,.14);
+  --accent:#6B3A1E; --accent-d:#4A2410; --accent-soft:#D4C2B4; --accent-2:#A0704C;
+  --warn:#A0704C; --warn-soft:#D9C6AE; --danger:#9B2C1F; --lock:#A8917F;
+  --hi:#E3CFC0; --lo:#9E8775;
+  --shadow:7px 7px 15px var(--lo),-7px -7px 15px var(--hi);
+  --shadow-sm:4px 4px 9px var(--lo),-4px -4px 9px var(--hi);
+  --inset:inset 4px 4px 9px var(--lo),inset -4px -4px 9px var(--hi);
+  --serif:"Fraunces",Georgia,"Times New Roman",serif; --r:24px;
+}
+html,body{font-family:"Montserrat",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+a{color:var(--accent-d)}
+.card{border:0;box-shadow:var(--shadow)}
+.btn-primary,.btn-submit{background:var(--accent);color:#F5E9DE;box-shadow:var(--shadow-sm)}
+.btn-ghost{background:var(--card);border:0;box-shadow:var(--shadow-sm)}
+.btn-ghost:active,.chip:active{box-shadow:var(--inset)}
+.btn-danger{border:0;box-shadow:var(--shadow-sm)}
+.btn-submit.disabled{background:var(--lock);color:#F5E9DE}
+.input,.note-input,.fb-input{border:0;background:var(--bg);box-shadow:var(--inset);border-radius:999px}
+.note-input,.fb-input{border-radius:18px}
+.input:focus,.note-input:focus,.fb-input:focus{box-shadow:var(--inset),0 0 0 2px var(--accent-2)}
+.note-view{border:0;box-shadow:var(--inset)}
+.pill{background:var(--accent-soft);color:var(--accent-d);box-shadow:var(--shadow-sm)}
+.pill.demo,.pill.warn{background:var(--warn-soft);color:var(--accent-d)}
+
+/* serif sarlavhalar */
+.login-title,.page-head h1,.hello-name,.ob-slide h2,.lh h2,.t-head h1,.ts-head h2,.prof h2,.st-title,.ring-txt b,.hs-v,.stat b,.lc-day,.sec-title,.f-title{font-family:var(--serif);letter-spacing:-.2px}
+.login-title{font-size:28px}
+.page-head h1{font-size:27px}
+
+/* onboarding + login */
+.ob-circle{background:var(--bg);box-shadow:var(--shadow)}
+.ob-float{border:0;box-shadow:var(--shadow-sm)}
+.ob-kicker,.lh-day{color:var(--accent-2)}
+.ob-dots i{background:var(--bg);box-shadow:var(--inset)}
+.ob-dots i.on{background:var(--accent);box-shadow:none}
+.logo{background:var(--bg);box-shadow:var(--shadow);color:var(--accent)}
+.divider::before,.divider::after{background:var(--line)}
+.seg{background:var(--bg);box-shadow:var(--inset);border-radius:999px;padding:5px}
+.seg button{border-radius:999px}
+.seg button.on{background:var(--bg);box-shadow:var(--shadow-sm);color:var(--accent-d)}
+
+/* home */
+.avatar{background:var(--accent);color:#F5E9DE;box-shadow:var(--shadow-sm)}
+.hello-sub b{color:var(--accent-d)}
+.story-ring{background:conic-gradient(from 210deg,#6B3A1E,#A0704C,#E3CFC0,#6B3A1E)}
+.story-item.seen .story-ring{background:var(--bg);box-shadow:var(--inset)}
+.story-in{background:var(--bg);border-color:var(--bg)}
+.hero{background:var(--card)}
+.hs{background:var(--bg);box-shadow:var(--inset)}
+.hero-bar,.lh-bar,.mini-bar{background:var(--bg);box-shadow:var(--inset)}
+.hero-bar div,.lh-bar div,.mini-bar div{background:var(--accent)}
+.mt-row{border-bottom-color:var(--line)}
+.mt-row .mt-c{border:0;box-shadow:var(--inset)}
+.mt-row.done .mt-c{background:var(--accent);box-shadow:none}
+
+/* papka-kartochka (Reminder / Quote / Story) */
+.folder{margin:6px 0 22px}
+.f-tabs{display:flex;position:relative;z-index:1;margin-bottom:-1px}
+.f-tabs button{flex:1;height:52px;border-radius:20px 20px 0 0;font-weight:700;font-size:14.5px;color:var(--accent-d);transition:.2s}
+.f-tabs button[data-tab="reminder"]{background:#C9B4A5}
+.f-tabs button[data-tab="quote"]{background:#B39883}
+.f-tabs button[data-tab="story"]{background:#8A5D3B;color:#3A1A0A}
+.f-tabs button.on{background:var(--bg);box-shadow:-5px -5px 10px var(--hi);color:var(--accent-d);height:58px;margin-top:-6px}
+.f-body{background:var(--bg);border-radius:0 0 26px 26px;box-shadow:var(--shadow);padding:30px 22px 26px;text-align:center;min-height:200px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px}
+.folder[data-tab="quote"] .f-body,.folder[data-tab="story"] .f-body{border-top-left-radius:26px}
+.folder[data-tab="reminder"] .f-body{border-top-right-radius:26px}
+.f-title{font-size:34px;line-height:1.08;font-weight:800;color:var(--accent-d)}
+.f-title.long{font-size:25px}
+.f-title.xlong{font-size:20px;line-height:1.25}
+.f-text{font-size:13.5px;font-weight:600;color:var(--accent-d);opacity:.85;max-width:330px;white-space:pre-line}
+.f-from{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.6px;text-transform:uppercase}
+.f-body .btn{margin-top:4px}
+
+/* darslar */
+.chips{background:var(--bg);padding:6px 4px 14px}
+.chip{background:var(--bg);border:0;box-shadow:var(--shadow-sm)}
+.chip.on{background:var(--accent);color:#F5E9DE;box-shadow:var(--inset)}
+.lcard{border:0;background:var(--card);box-shadow:var(--shadow);border-radius:20px}
+.lcard.s-open{box-shadow:var(--shadow),0 0 0 2px var(--accent)}
+.lcard.s-locked{background:var(--bg);box-shadow:var(--inset);opacity:.6}
+.lc-ico{background:var(--bg);box-shadow:var(--inset)}
+.lcard.s-done .lc-ico{background:var(--accent);color:#F5E9DE;box-shadow:none}
+.lcard.s-open .lc-ico{background:var(--accent-soft)}
+.lc-tag{background:var(--accent);color:#F5E9DE}
+.lc-fb{background:var(--warn-soft);color:var(--accent-d)}
+.lh-count{background:var(--bg);box-shadow:var(--inset);color:var(--accent-d)}
+.task{background:var(--bg);border:0;box-shadow:var(--shadow-sm);border-radius:18px}
+.t-ico{background:var(--bg);box-shadow:var(--inset)}
+.t-check{border:0;box-shadow:var(--inset);color:#F5E9DE}
+.task.done{background:var(--accent-soft);box-shadow:var(--inset)}
+.task.done .t-check{background:var(--accent);box-shadow:none}
+.feedback{background:var(--accent-soft);border-left-color:var(--accent);box-shadow:var(--inset)}
+.fb-wait{background:var(--warn-soft);color:var(--accent-d)}
+.submitted-badge{background:var(--accent-soft);box-shadow:var(--inset)}
+.hist-day{background:var(--bg);box-shadow:var(--inset)}
+
+/* nav, sheet, dialog */
+.bnav{background:var(--bg);border-top:0;box-shadow:0 -6px 16px rgba(158,135,117,.55);border-radius:24px 24px 0 0}
+.bnav button.on{color:var(--accent-d);background:var(--bg);box-shadow:var(--inset)}
+.bnav .ni{filter:sepia(.6) grayscale(.4)}
+.bnav .dot{background:#9B2C1F;border-color:var(--bg)}
+.overlay{background:rgba(58,26,10,.4)}
+.sheet{background:var(--bg)}
+.sheet-grab span{background:var(--bg);box-shadow:var(--inset);height:7px}
+.sheet-footer{background:var(--bg);border-top:0}
+.cdlg{background:rgba(58,26,10,.45)}
+.cdlg-box{background:var(--bg);box-shadow:var(--shadow)}
+.toast{background:#4A2410;color:#F5E9DE}
+.story-foot .btn{background:#F5E9DE;color:#4A2410}
+
+/* profil, oʻqituvchi */
+.map i{background:var(--bg);box-shadow:var(--inset)}
+.map i.done{background:var(--accent);color:#F5E9DE;box-shadow:none}
+.map i.cur{background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)}
+.legend em{background:var(--bg);box-shadow:var(--inset)}
+.live,.sec-title .link{color:var(--accent-d)}
+.live::before{background:var(--accent)}
+.badge{background:#9B2C1F}
+.code-out{background:var(--bg);box-shadow:var(--inset)}
+.created{margin:26px auto 4px;width:max-content;padding:12px 22px;border-radius:16px;box-shadow:var(--shadow-sm);font-size:13px;font-weight:700;color:var(--accent-d)}
 </style>
 </head>
 <body>
@@ -479,7 +607,7 @@ const PODCASTS = [
   { name:'Speak English with Vanessa', why:'Kundalik hayotdagi real inglizcha iboralar va talaffuz.', q:'Speak English with Vanessa' }
 ];
 
-const DEFAULT_TEACHER_MSG = 'Har kuni ozgina — lekin har kuni! 💚\nVazifalarni bajarib, Writing qismida fikringizni erkin yozing. Men har bir ishingizni oʻqib, izoh qoldiraman.';
+const DEFAULT_TEACHER_MSG = 'Your future self is built by today’s decisions';
 
 /* =========================================================
    YORDAMCHI FUNKSIYALAR
@@ -545,8 +673,7 @@ function initTelegram() {
   applyTheme(); setAppHeight();
 }
 function applyTheme() {
-  const dark = inTG ? TG.colorScheme === 'dark' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.body.classList.toggle('dark', dark);
+  document.body.classList.remove('dark'); // dizayn doim bej-jigarrang
   const bg = getComputedStyle(document.body).getPropertyValue('--bg').trim();
   document.querySelector('meta[name="theme-color"]').setAttribute('content', bg);
   try { if (tgOK('6.1')) { TG.setHeaderColor(bg); TG.setBackgroundColor(bg); } } catch (e) {}
@@ -785,6 +912,7 @@ const App = {
   sheet: null,          // { type:'lesson', day } | { type:'tstudent', code }
   story: null,
   tTab: 'students',
+  fTab: 'reminder',     // bosh sahifadagi papka-kartochka
   tFilter: 'pending',
   tSearch: '',
   pendingRefresh: false
@@ -981,12 +1109,12 @@ function storyList() {
   const pod = PODCASTS[i % PODCASTS.length];
   const msg = (Store.db.settings.teacherMessage || '').trim() || DEFAULT_TEACHER_MSG;
   return [
-    { id:'tip', icon:'💡', label:'Kunlik maslahat', bg:'linear-gradient(160deg,#2E9E5B,#1B5E3A)',
+    { id:'tip', icon:'💡', label:'Kunlik maslahat', bg:'linear-gradient(160deg,#8A5D3B,#4A2410)',
       kicker:'Kunlik maslahat', emoji:'💡', title: tip.t, text: tip.d },
-    { id:'podcast', icon:'🎧', label:'Podcast tavsiya', bg:'linear-gradient(160deg,#E9663B,#8E2B53)',
+    { id:'podcast', icon:'🎧', label:'Podcast tavsiya', bg:'linear-gradient(160deg,#A0704C,#5C2E14)',
       kicker:'Podcast tavsiya', emoji:'🎧', title: pod.name, text: pod.why,
       cta: { label:'▶️ YouTubeʼda ochish', url:'https://www.youtube.com/results?search_query=' + encodeURIComponent(pod.q) } },
-    { id:'teacher|' + msg.slice(0, 40), icon:'👩‍🏫', label:'Oʻqituvchi xabari', bg:'linear-gradient(160deg,#3A6FD8,#22356E)',
+    { id:'teacher|' + msg.slice(0, 40), icon:'👩‍🏫', label:'Oʻqituvchi xabari', bg:'linear-gradient(160deg,#6B3A1E,#2E1408)',
       kicker:'Oʻqituvchi xabari', emoji:'👩‍🏫', title:'Ustozdan xabar', text: msg }
   ];
 }
@@ -1007,6 +1135,26 @@ function storiesHTML() {
     </button>`).join('');
 }
 
+function folderHTML() {
+  const i = todayIndex();
+  const tip = TIPS[i % TIPS.length], pod = PODCASTS[i % PODCASTS.length];
+  const msg = (Store.db.settings.teacherMessage || '').trim() || DEFAULT_TEACHER_MSG;
+  const lines = msg.split('\n'), head = lines[0], rest = lines.slice(1).join('\n').trim();
+  const t = App.fTab;
+  let body;
+  if (t === 'quote') body = `<div class="f-from">Kunlik maslahat</div>
+      <div class="f-title ${tip.t.length > 26 ? 'long' : ''}">${esc(tip.t)}</div><div class="f-text">${esc(tip.d)}</div>`;
+  else if (t === 'story') body = `<div class="f-from">Podcast tavsiya</div>
+      <div class="f-title long">${esc(pod.name)}</div><div class="f-text">${esc(pod.why)}</div>
+      <button class="btn btn-primary btn-sm" data-action="open-link" data-url="${esc('https://www.youtube.com/results?search_query=' + encodeURIComponent(pod.q))}">▶️ Tinglash</button>`;
+  else body = `<div class="f-from">Ustozdan xabar</div>
+      <div class="f-title ${head.length > 70 ? 'xlong' : head.length > 26 ? 'long' : ''}">${esc(head)}</div>${rest ? `<div class="f-text">${esc(rest)}</div>` : ''}`;
+  return `<section class="folder" data-tab="${t}">
+    <div class="f-tabs">${[['reminder', 'Reminder'], ['quote', 'Quote'], ['story', 'Story']].map(([k, l]) =>
+      `<button data-action="fold-tab" data-tab="${k}" class="${t === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="f-body">${body}</div>
+  </section>`;
+}
 function renderHome() {
   const st = me();
   const cur = P.current(st), done = P.doneCount(st), pct = P.percent(st), streak = P.streak(st), all = P.allDone(st);
@@ -1027,6 +1175,8 @@ function renderHome() {
   </header>
 
   <div class="stories">${storiesHTML()}</div>
+
+  ${folderHTML()}
 
   <section class="hero card">
     <div class="hero-top">
@@ -1585,6 +1735,11 @@ document.addEventListener('click', e => {
     case 'ob-next': { const t = $('#obTrack'); t.scrollTo({ left: (obIndex + 1) * t.clientWidth, behavior: 'smooth' }); break; }
     case 'ob-finish': finishOnboarding(); break;
     case 'login': doLogin(); break;
+    case 'fold-tab': {
+      App.fTab = el.dataset.tab; Haptic.sel();
+      const f = $('.folder'); if (f) f.outerHTML = folderHTML();
+      break;
+    }
     case 'login-role': setLoginRole(el.dataset.role); Haptic.sel(); break;
     case 'teacher-login': switchToTeacherLogin(); break;
     case 'demo': startDemo(); break;
