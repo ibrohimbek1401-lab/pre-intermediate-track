@@ -362,10 +362,14 @@ body.dark .toast{background:#EDF3EF;color:#121815}
   <h1 class="login-title">Pre-Intermediate Track</h1>
   <p class="login-sub">36 kunlik ingliz tili yoʻli · Har kuni 5 ta vazifa</p>
   <div class="card login-card">
-    <label class="field"><span>Ismingiz</span>
+    <div class="seg" id="roleSeg">
+      <button class="on" data-action="login-role" data-role="student">🧑‍🎓 Oʻquvchi</button>
+      <button data-action="login-role" data-role="teacher">👩‍🏫 Oʻqituvchi</button>
+    </div>
+    <label class="field"><span id="lblName">Ismingiz</span>
       <input id="inName" class="input" placeholder="Masalan: Aziza" autocomplete="given-name" maxlength="40">
     </label>
-    <label class="field"><span>Kirish kodi</span>
+    <label class="field"><span id="lblCode">Oʻquvchi kodi</span>
       <input id="inCode" class="input" placeholder="Masalan: PI101" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="20">
     </label>
     <div class="login-err" id="loginErr"></div>
@@ -820,6 +824,24 @@ function finishOnboarding() {
 /* =========================================================
    2a. KIRISH (LOGIN)
    ========================================================= */
+function setLoginRole(role) {
+  App.loginRole = role;
+  $$('#roleSeg button').forEach(b => b.classList.toggle('on', b.dataset.role === role));
+  const t = role === 'teacher';
+  $('#lblName').textContent = t ? 'Ismingiz (ixtiyoriy)' : 'Ismingiz';
+  $('#lblCode').textContent = t ? 'Oʻqituvchi kodi' : 'Oʻquvchi kodi';
+  $('#inCode').placeholder = t ? 'Oʻqituvchi kodini kiriting' : 'Masalan: PI101';
+  $('#loginErr').textContent = '';
+}
+/** Hozirgi sessiyadan chiqib, oʻqituvchi sifatida kirish oynasini ochish */
+function switchToTeacherLogin() {
+  LSX.removeItem(LS.SESSION);
+  App.session = null; closeSheet(true);
+  Store.use(false);
+  $('#inCode').value = '';
+  showLogin(); setLoginRole('teacher');
+  setTimeout(() => $('#inCode').focus(), 50);
+}
 function showLogin() {
   show('login');
   const u = tgUser();
@@ -836,7 +858,7 @@ async function doLogin() {
   const btn = $('[data-action="login"]'), label = btn.textContent;
   const busy = v => { App.busy = v; btn.textContent = v ? 'Tekshirilmoqda…' : label; btn.style.opacity = v ? .7 : 1; };
 
-  if (!CONFIG.STUDENT_CODE_RE.test(code)) {
+  if (App.loginRole === 'teacher' || !CONFIG.STUDENT_CODE_RE.test(code)) {
     // Oʻqituvchi kodi — server tekshiradi
     Store.use(false); busy(true);
     try {
@@ -845,7 +867,9 @@ async function doLogin() {
       Store.db.students = map; Store.persist();
     } catch (e) {
       busy(false);
-      return err(e.status === 401 ? 'Kod notoʻgʻri. Namuna: PI101' : 'Server bilan aloqa yoʻq. Internetni tekshiring.');
+      return err(e.status === 401
+        ? (App.loginRole === 'teacher' ? 'Oʻqituvchi kodi notoʻgʻri' : 'Kod notoʻgʻri. Namuna: PI101. Oʻqituvchi boʻlsangiz, yuqorida “Oʻqituvchi”ni tanlang.')
+        : 'Server bilan aloqa yoʻq. Internetni tekshiring.');
     }
     busy(false);
     return startSession({ role:'teacher', code, name: name || 'Ustoz', demo:false });
@@ -1280,10 +1304,10 @@ function renderProfile() {
   <section class="card pad"><h3 class="sec-title nomt">36 kunlik xarita</h3>${mapHTML(st, 'open-lesson')}</section>
   <div class="stack">
     ${demo ? `<button class="btn btn-primary w100" data-action="demo-teacher">👩‍🏫 Oʻqituvchi panelini koʻrish (demo)</button>` : ''}
+    <button class="btn btn-ghost w100" data-action="teacher-login">👩‍🏫 Oʻqituvchi sifatida kirish</button>
     <button class="btn btn-ghost w100" data-action="replay-onboarding">🔁 Tanishtiruvni qayta koʻrish</button>
     <button class="btn btn-danger w100" data-action="logout">${demo ? 'Demo rejimdan chiqish' : 'Chiqish'}</button>
   </div>
-  <p class="muted small center">Oʻqituvchimisiz? Chiqing va oʻqituvchi kodi bilan kiring.</p>
   `;
 }
 
@@ -1561,6 +1585,8 @@ document.addEventListener('click', e => {
     case 'ob-next': { const t = $('#obTrack'); t.scrollTo({ left: (obIndex + 1) * t.clientWidth, behavior: 'smooth' }); break; }
     case 'ob-finish': finishOnboarding(); break;
     case 'login': doLogin(); break;
+    case 'login-role': setLoginRole(el.dataset.role); Haptic.sel(); break;
+    case 'teacher-login': switchToTeacherLogin(); break;
     case 'demo': startDemo(); break;
     case 'goto': go(el.dataset.page); break;
     case 'filter': App.filter = el.dataset.f; renderStudent(); Haptic.sel(); break;
@@ -1651,6 +1677,11 @@ async function boot() {
   if (sess && sess.role) { App.session = sess; Store.use(!!sess.demo); }
   else Store.use(false);
 
+  // Botdagi “Oʻqituvchi paneli” tugmasi ?mode=teacher bilan ochadi
+  if (new URLSearchParams(location.search).get('mode') === 'teacher' && !(App.session && App.session.role === 'teacher' && !App.session.demo)) {
+    LSX.setItem(LS.ONBOARD, '1');
+    return switchToTeacherLogin();
+  }
   if (!LSX.getItem(LS.ONBOARD)) return showOnboarding();
   App.session ? enter() : showLogin();
   if (App.session && await Sync.refresh()) refreshAll();

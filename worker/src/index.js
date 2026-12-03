@@ -66,7 +66,8 @@ async function tg(env, method, body) {
   });
   return r.json().catch(() => ({}));
 }
-const appButton = (env, text = '📚 Ilovani ochish') => ({ inline_keyboard: [[{ text, web_app: { url: env.APP_URL } }]] });
+const appButton = (env, text = '📚 Ilovani ochish', teacher = false) =>
+  ({ inline_keyboard: [[{ text, web_app: { url: env.APP_URL + (teacher ? '?mode=teacher' : '') } }]] });
 
 async function notifyTeachers(env, st, day) {
   const l = st.lessons[day];
@@ -78,7 +79,7 @@ async function notifyTeachers(env, st, day) {
     (note ? `✍️ ${esc(note.slice(0, 1500))}${note.length > 1500 ? '…' : ''}` : '<i>Izoh/havola qoldirilmagan</i>');
   for (const chat_id of await teacherChats(env)) {
     await tg(env, 'sendMessage', { chat_id, text, parse_mode: 'HTML', disable_web_page_preview: true,
-      reply_markup: appButton(env, '💬 Izoh yozish') });
+      reply_markup: appButton(env, '💬 Izoh yozish', true) });
   }
 }
 
@@ -113,7 +114,7 @@ async function handleUpdate(env, upd) {
         .bind(chat_id, msg.from?.first_name || '', Date.now()).run();
       await tg(env, 'sendMessage', { chat_id, parse_mode: 'HTML',
         text: '✅ Siz <b>oʻqituvchi</b> sifatida ulandingiz.\nOʻquvchilar uy vazifasini topshirganda xabar shu yerga keladi.',
-        reply_markup: appButton(env, '👩‍🏫 Oʻqituvchi paneli') });
+        reply_markup: appButton(env, '👩‍🏫 Oʻqituvchi paneli', true) });
     } else {
       await tg(env, 'sendMessage', { chat_id, text: '❌ Kod notoʻgʻri. Format: /teacher KOD' });
     }
