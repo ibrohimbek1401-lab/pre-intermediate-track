@@ -165,7 +165,82 @@ function mergeStudent(server, client) {
   return { st: out, newlySubmitted };
 }
 
+/* ---------- Kirish soʻrovlari ---------- */
+const isTeacherChat = async (env, id) =>
+  !!(await env.DB.prepare('SELECT 1 FROM teachers WHERE chat_id = ?').bind(id).first());
+async function studentByTg(env, tgId) {
+  const r = await env.DB.prepare("SELECT data FROM students WHERE json_extract(data, '$.tgId') = ?").bind(tgId).first();
+  return r ? JSON.parse(r.data) : null;
+}
+async function newCode(env) {
+  for (let i = 0; i < 50; i++) {
+    const code = 'PI' + (1000 + Math.floor(Math.random() * 9000));
+    if (!(await getStudent(env, code))) return code;
+  }
+  throw new Error('no free code');
+}
+const joinButton = { inline_keyboard: [[{ text: '🙋 Kirish soʻrovi yuborish', callback_data: 'join' }]] };
+
+async function handleCallback(env, cq) {
+  const from = cq.from, data = cq.data || '';
+  const answer = (text, alert = false) => tg(env, 'answerCallbackQuery', { callback_query_id: cq.id, text, show_alert: alert });
+
+  if (data === 'join') {
+    if (await studentByTg(env, from.id)) return answer('Siz allaqachon qabul qilingansiz — ilovani oching ✅', true);
+    const prev = await env.DB.prepare('SELECT status, created FROM requests WHERE tg_id = ?').bind(from.id).first();
+    if (prev && prev.status === 'pending') return answer('Soʻrovingiz yuborilgan — oʻqituvchi javobini kuting ⏳', true);
+    if (prev && prev.status === 'rejected' && Date.now() - prev.created < 864e5)
+      return answer('Soʻrovingiz rad etilgan. Ertaga qayta urinib koʻring.', true);
+    const name = [from.first_name, from.last_name].filter(Boolean).join(' ').slice(0, 60) || 'Oʻquvchi';
+    await env.DB.prepare('INSERT OR REPLACE INTO requests (tg_id, name, username, status, code, created) VALUES (?, ?, ?, ?, NULL, ?)')
+      .bind(from.id, name, from.username || '', 'pending', Date.now()).run();
+    const chats = await teacherChats(env);
+    for (const chat_id of chats) {
+      await tg(env, 'sendMessage', { chat_id, parse_mode: 'HTML',
+        text: `🙋 <b>Yangi kirish soʻrovi</b>\n\n👤 ${esc(name)}${from.username ? ` (@${esc(from.username)})` : ''}\n🆔 ${from.id}\n\nKursga qabul qilasizmi?`,
+        reply_markup: { inline_keyboard: [[
+          { text: '✅ Qabul qilish', callback_data: 'acc:' + from.id },
+          { text: '❌ Rad etish', callback_data: 'rej:' + from.id }
+        ]] } });
+    }
+    await answer(chats.length ? 'Soʻrov yuborildi ✅' : 'Hozircha oʻqituvchi ulanmagan.', !chats.length);
+    if (chats.length) await tg(env, 'sendMessage', { chat_id: from.id, text: '⏳ Soʻrovingiz oʻqituvchiga yuborildi. Qabul qilinganda shu yerga kodingiz keladi.' });
+    return;
+  }
+
+  const m = data.match(/^(acc|rej):(\d+)$/);
+  if (!m) return answer('');
+  if (!(await isTeacherChat(env, from.id))) return answer('Faqat oʻqituvchi uchun', true);
+  const tgId = +m[2];
+  const req = await env.DB.prepare('SELECT * FROM requests WHERE tg_id = ?').bind(tgId).first();
+  const done = text => tg(env, 'editMessageText', { chat_id: cq.message.chat.id, message_id: cq.message.message_id, parse_mode: 'HTML', text });
+  if (!req) return answer('Soʻrov topilmadi', true);
+  if (req.status !== 'pending') {
+    await done(`${req.status === 'accepted' ? '✅' : '❌'} <b>${esc(req.name)}</b> — allaqachon ${req.status === 'accepted' ? `qabul qilingan (${esc(req.code || '')})` : 'rad etilgan'}`);
+    return answer('Bu soʻrov allaqachon koʻrib chiqilgan');
+  }
+  const by = esc(from.first_name || 'Oʻqituvchi');
+  if (m[1] === 'acc') {
+    let st = await studentByTg(env, tgId);
+    if (!st) {
+      st = { code: await newCode(env), name: req.name, tgId, boundAt: Date.now(), createdAt: Date.now(), lastActive: null, lessons: {} };
+      await putStudent(env, st);
+    }
+    await env.DB.prepare("UPDATE requests SET status = 'accepted', code = ? WHERE tg_id = ?").bind(st.code, tgId).run();
+    await tg(env, 'sendMessage', { chat_id: tgId, parse_mode: 'HTML',
+      text: `🎉 Siz kursga <b>qabul qilindingiz!</b>\n\n🔑 Kirish kodingiz: <code>${st.code}</code>\n\nIlovani oching, ismingizni va shu kodni yozing. Kod faqat sizning Telegram akkauntingizda ishlaydi.`,
+      reply_markup: appButton(env) });
+    await done(`✅ <b>${esc(req.name)}</b> qabul qilindi — kod <code>${st.code}</code> (${by})`);
+    return answer('Qabul qilindi ✅');
+  }
+  await env.DB.prepare("UPDATE requests SET status = 'rejected', created = ? WHERE tg_id = ?").bind(Date.now(), tgId).run();
+  await tg(env, 'sendMessage', { chat_id: tgId, text: 'Afsuski, soʻrovingiz hozircha qabul qilinmadi. Savollar boʻlsa, oʻqituvchingizga yozing.' });
+  await done(`❌ <b>${esc(req.name)}</b> — rad etildi (${by})`);
+  return answer('Rad etildi');
+}
+
 async function handleUpdate(env, upd) {
+  if (upd.callback_query) return handleCallback(env, upd.callback_query);
   const msg = upd.message;
   if (!msg || !msg.text) return;
   const chat_id = msg.chat.id, text = msg.text.trim();
@@ -201,9 +276,14 @@ async function handleUpdate(env, upd) {
     return;
   }
   // /start va boshqa har qanday xabar
+  const known = (await studentByTg(env, msg.from.id)) || (await isTeacherChat(env, chat_id));
+  const kb = appButton(env);
+  if (!known) kb.inline_keyboard.push(joinButton.inline_keyboard[0]);
   await tg(env, 'sendMessage', { chat_id, parse_mode: 'HTML',
-    text: `Salom, ${esc(msg.from?.first_name || '')}! 👋\n\n<b>Pre-Intermediate Track</b> — 36 kunlik ingliz tili yoʻli.\nHar kuni 6 ta vazifani bajaring va “Submit Homework” bosing.\n\nPastdagi tugma orqali ilovani oching 👇`,
-    reply_markup: appButton(env) });
+    text: `Salom, ${esc(msg.from?.first_name || '')}! 👋\n\n<b>Pre-Intermediate Track</b> — 36 kunlik ingliz tili yoʻli.\nHar kuni 6 ta vazifani bajaring va “Submit Homework” bosing.\n\n` +
+      (known ? 'Pastdagi tugma orqali ilovani oching 👇'
+             : '🔑 Kirish kodingiz boʻlmasa, <b>“Kirish soʻrovi yuborish”</b> tugmasini bosing — oʻqituvchi qabul qilgach, kodingiz shu yerga keladi.'),
+    reply_markup: kb });
 }
 
 export default {
@@ -221,6 +301,13 @@ export default {
         if (req.headers.get('X-Telegram-Bot-Api-Secret-Token') !== env.WEBHOOK_SECRET) return new Response('forbidden', { status: 403 });
         await handleUpdate(env, await req.json());
         return new Response('ok');
+      }
+
+      if (p === '/api/setup-webhook' && req.method === 'POST') {
+        if (!isTeacher(req, env)) return json({ error: 'unauthorized' }, 401);
+        const r = await tg(env, 'setWebhook', { url: `${url.origin}/tg/${env.WEBHOOK_SECRET}`, secret_token: env.WEBHOOK_SECRET,
+          allowed_updates: ['message', 'callback_query'] });
+        return json(r);
       }
 
       let m;
