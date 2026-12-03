@@ -407,7 +407,8 @@ a{color:var(--accent-d)}
 .lcard.s-done .lc-ico{background:var(--accent);color:var(--on-accent);box-shadow:none}
 .lcard.s-open .lc-ico{background:var(--accent-soft)}
 .lc-tag{background:var(--accent);color:var(--on-accent)}
-.lc-fb{background:var(--warn-soft);color:var(--accent-d)}
+.lc-right{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.lc-fb{position:static;width:20px;height:20px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:10px;background:var(--warn-soft);color:var(--accent-d);box-shadow:var(--shadow-sm)}
 .lh-count{background:var(--bg);box-shadow:var(--inset);color:var(--accent-d)}
 .task{background:var(--bg);border:0;box-shadow:var(--shadow-sm);border-radius:18px}
 .t-ico{background:var(--bg);box-shadow:var(--inset)}
@@ -1312,8 +1313,7 @@ function renderLessons() {
     const ico = s === 'done' ? '✓' : s === 'open' ? '▶' : '🔒';
     return `<button class="lcard s-${s}" data-action="open-lesson" data-day="${d}">
       ${s === 'open' && d === cur ? '<span class="lc-tag">BUGUN</span>' : ''}
-      ${l && l.feedback ? '<span class="lc-fb">💬 izoh</span>' : ''}
-      <div class="lc-top"><span class="lc-day">Day ${d}</span><span class="lc-ico">${ico}</span></div>
+      <div class="lc-top"><span class="lc-day">Day ${d}</span><span class="lc-right">${l && l.feedback ? '<span class="lc-fb" title="Oʻqituvchi izohi bor">💬</span>' : ''}<span class="lc-ico">${ico}</span></span></div>
       <div class="lc-topic">${esc(TOPICS[d - 1])}</div>
       <div class="lc-bottom"><div class="mini-bar"><div style="width:${n / TN * 100}%"></div></div><span class="lc-count">${n}/${TN}</span></div>
     </button>`;
