@@ -1793,7 +1793,8 @@ function teacherStudentHTML(code) {
   <h3 class="sec-title">36 kunlik progress</h3>
   ${mapHTML(st, 't-jump')}
   <h3 class="sec-title">Topshirilgan ishlar <span class="muted small">${subs.length} ta</span></h3>
-  ${subs.length ? subs.map(d => subCardHTML(st, d, false)).join('') : '<div class="empty"><div>📭</div>Hali topshiriq yoʻq</div>'}`;
+  ${subs.length ? subs.map(d => subCardHTML(st, d, false)).join('') : '<div class="empty"><div>📭</div>Hali topshiriq yoʻq</div>'}
+  ${!App.session.demo ? `<button class="btn btn-danger w100" style="margin-top:18px" data-action="t-remove" data-code="${esc(st.code)}" data-name="${esc(st.name)}">🚫 Oʻquvchini kursdan chiqarish</button>` : ''}`;
 }
 async function saveFeedback(btn) {
   const code = btn.dataset.code, day = +btn.dataset.day;
@@ -1920,6 +1921,18 @@ document.addEventListener('click', e => {
         if (!ok) return;
         try { Sync.applyServerStudent(await Sync.req('POST', '/api/unbind', { code })); Haptic.ok(); toast(`🔓 ${code} ajratildi`); refreshAll(); }
         catch (e) { toast('⚠️ Bajarilmadi — internetni tekshiring'); }
+      });
+      break;
+    }
+    case 't-remove': {
+      const code = el.dataset.code, name = el.dataset.name;
+      confirmDialog(`${name} (${code}) kursdan chiqarilsinmi?\n\nKod oʻchiriladi, barcha progressi va izohlar yoʻqoladi. Bu amalni qaytarib boʻlmaydi.`).then(async ok => {
+        if (!ok) return;
+        try {
+          await Sync.req('POST', '/api/remove-student', { code });
+          delete Store.db.students[code]; Store.persist();
+          closeSheet(true); Haptic.ok(); toast(`🚫 ${name} kursdan chiqarildi`); refreshAll();
+        } catch (e) { toast('⚠️ Bajarilmadi — internetni tekshiring'); }
       });
       break;
     }

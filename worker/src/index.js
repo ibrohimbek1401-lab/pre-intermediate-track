@@ -269,7 +269,7 @@ async function handleUpdate(env, upd) {
       await env.DB.prepare('INSERT OR IGNORE INTO teachers (chat_id, name, created) VALUES (?, ?, ?)')
         .bind(chat_id, msg.from?.first_name || '', Date.now()).run();
       await tg(env, 'sendMessage', { chat_id, parse_mode: 'HTML',
-        text: '✅ Siz <b>oʻqituvchi</b> sifatida ulandingiz.\nOʻquvchilar uy vazifasini topshirganda xabar shu yerga keladi.',
+        text: '✅ Siz <b>oʻqituvchi</b> sifatida ulandingiz.\nOʻquvchilar uy vazifasini topshirganda xabar shu yerga keladi.\n\nRoʻyxatdan chiqish: /stop_teacher',
         reply_markup: appButton(env, '👩‍🏫 Oʻqituvchi paneli', true) });
     } else {
       await tg(env, 'sendMessage', { chat_id, text: '❌ Kod notoʻgʻri (katta-kichik harf muhim).' });
@@ -277,18 +277,21 @@ async function handleUpdate(env, upd) {
     }
     return;
   }
-  if (text === '/stop_teacher') {
-    await env.DB.prepare('DELETE FROM teachers WHERE chat_id = ?').bind(chat_id).run();
-    await tg(env, 'sendMessage', { chat_id, text: 'Xabarnomalar oʻchirildi.' });
+  if (/^\/stop_teacher(@\w+)?$/.test(text)) {
+    const r = await env.DB.prepare('DELETE FROM teachers WHERE chat_id = ?').bind(chat_id).run();
+    await tg(env, 'sendMessage', { chat_id, text: r.meta?.changes
+      ? '👋 Siz oʻqituvchilar roʻyxatidan chiqdingiz. Endi topshiriq va kirish soʻrovlari xabarlari sizga kelmaydi.'
+      : 'Siz oʻqituvchi sifatida roʻyxatda yoʻqsiz.' });
     return;
   }
   // /start va boshqa har qanday xabar
-  const known = (await studentByTg(env, msg.from.id)) || (await isTeacherChat(env, chat_id));
+  const isT = await isTeacherChat(env, chat_id);
+  const known = isT || (await studentByTg(env, msg.from.id));
   const kb = appButton(env);
   if (!known) kb.inline_keyboard.push(joinButton.inline_keyboard[0]);
   await tg(env, 'sendMessage', { chat_id, parse_mode: 'HTML',
     text: `Salom, ${esc(msg.from?.first_name || '')}! 👋\n\n<b>Pre-Intermediate Track</b> — 36 kunlik ingliz tili yoʻli.\nHar kuni 6 ta vazifani bajaring va “Submit Homework” bosing.\n\n` +
-      (known ? 'Pastdagi tugma orqali ilovani oching 👇'
+      (known ? 'Pastdagi tugma orqali ilovani oching 👇' + (isT ? '\n\n👩‍🏫 Siz oʻqituvchisiz. Roʻyxatdan chiqish: /stop_teacher' : '')
              : '🔑 Kirish kodingiz boʻlmasa, <b>“Kirish soʻrovi yuborish”</b> tugmasini bosing — oʻqituvchi qabul qilgach, kodingiz shu yerga keladi.'),
     reply_markup: kb });
 }
@@ -370,6 +373,16 @@ export default {
         if (!isTeacher(req, env)) return json({ error: 'unauthorized' }, 401);
         const { results } = await env.DB.prepare('SELECT data FROM students').all();
         return json(results.map(r => JSON.parse(r.data)));
+      }
+
+      if (p === '/api/remove-student' && req.method === 'POST') {
+        if (!isTeacher(req, env)) return json({ error: 'unauthorized' }, 401);
+        const { code } = await req.json();
+        const st = await getStudent(env, String(code || '').toUpperCase());
+        if (!st) return json({ error: 'not found' }, 404);
+        await env.DB.prepare('DELETE FROM students WHERE code = ?').bind(st.code).run();
+        if (st.tgId) await env.DB.prepare('DELETE FROM requests WHERE tg_id = ?').bind(st.tgId).run();
+        return json({ ok: true, removed: st.code });
       }
 
       if (p === '/api/unbind' && req.method === 'POST') {
