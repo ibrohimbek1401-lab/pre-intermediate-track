@@ -488,7 +488,7 @@ body.dark .bnav .ni{filter:sepia(.4) grayscale(.2) brightness(1.1)}
       </div>
       <div class="ob-kicker">Qanday ishlaydi</div>
       <h2>Har kuni 5 ta oddiy vazifa</h2>
-      <p>Har kuni 5 ta oddiy vazifani bajaring, belgilang va <b>“Submit Homework”</b> tugmasini bosib keyingi darsni oching.</p>
+      <p>Har kuni 5 ta oddiy vazifani bajaring, belgilang va <b>“Submit Homework”</b> tugmasini bosing. Istalgan darsni tanlashingiz mumkin.</p>
     </div>
     <div class="ob-slide">
       <div class="ob-art">
@@ -913,11 +913,11 @@ const netStateHTML = () => Sync.online ? '<span class="live">Jonli</span>' : '<s
 function save(st, immediate) { if (st) st.lastActive = Date.now(); return Sync.pushStudent(st, immediate); }
 
 /* =========================================================
-   PROGRESS MANTIQI (qatʼiy ketma-ketlik)
+   PROGRESS MANTIQI (barcha darslar ochiq)
    ========================================================= */
 const P = {
   submitted: (st, d) => !!(st.lessons && st.lessons[d] && st.lessons[d].submittedAt),
-  unlocked:  (st, d) => d === 1 || P.submitted(st, d - 1),
+  unlocked:  () => true, // oʻqituvchi soʻrovi: qulflash yoʻq
   tasksDone: (st, d) => { const l = st.lessons && st.lessons[d]; return l ? l.tasks.filter(Boolean).length : 0; },
   doneCount: st => { let n = 0; for (let d = 1; d <= TOTAL; d++) if (P.submitted(st, d)) n++; return n; },
   current:   st => { for (let d = 1; d <= TOTAL; d++) if (!P.submitted(st, d)) return d; return TOTAL; },
@@ -1251,7 +1251,7 @@ function renderLessons() {
   const st = me();
   const statuses = Array.from({ length: TOTAL }, (_, i) => P.status(st, i + 1));
   const cnt = k => k === 'all' ? TOTAL : statuses.filter(s => s === k).length;
-  const chips = [['all','Barchasi'],['open','Ochiq darslar'],['done','Bajarilgan'],['locked','Qulflangan 🔒']];
+  const chips = [['all','Barchasi'],['done','Bajarilgan']];
   const cur = P.current(st);
   const days = statuses.map((s, i) => ({ d: i + 1, s })).filter(x => App.filter === 'all' || x.s === App.filter);
 
@@ -1468,7 +1468,7 @@ function mapHTML(st, action) {
     const d = i + 1, cls = P.submitted(st, d) ? 'done' : (!all && d === cur ? 'cur' : '');
     return `<i class="${cls}" data-action="${action}" data-day="${d}" data-code="${esc(st.code)}">${d}</i>`;
   }).join('')}</div>
-  <div class="legend"><span><em class="d"></em>Topshirilgan</span><span><em class="c"></em>Joriy</span><span><em></em>Qulflangan</span></div>`;
+  <div class="legend"><span><em class="d"></em>Topshirilgan</span><span><em class="c"></em>Joriy</span><span><em></em>Bajarilmagan</span></div>`;
 }
 function renderProfile() {
   const st = me(), u = tgUser(), demo = App.session.demo;
