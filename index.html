@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#F6F2E9">
+<title>Pre-Intermediate Track</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+/* =========================================================
+   DIZAYN TIZIMI (krem / oq kartochkalar + yashil aksent)
+   ========================================================= */
+:root{
+  --bg:#F6F2E9; --bg2:#EEE8DA; --card:#FFFFFF; --text:#1D2721; --muted:#7B867F; --line:#E7E0D0;
+  --accent:#2E9E5B; --accent-d:#21804A; --accent-soft:#E2F3E8; --accent-2:#8FD18A;
+  --warn:#E9A23B; --warn-soft:#FFF1D6; --danger:#D9534F; --lock:#BDB6A8;
+  --shadow:0 6px 20px rgba(40,50,40,.07); --r:18px;
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+body.dark{
+  --bg:#121815; --bg2:#1A221D; --card:#1E2722; --text:#EDF3EF; --muted:#93A299; --line:#2A352F;
+  --accent:#3DBA6E; --accent-d:#5FD08A; --accent-soft:#1D3A29; --accent-2:#2E9E5B;
+  --warn-soft:#3A2F17; --lock:#4E5953; --shadow:0 6px 20px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:15px;line-height:1.4;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;overscroll-behavior-y:none;transition:background .3s}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+textarea,input{font:inherit;color:var(--text)}
+a{color:var(--accent);word-break:break-all}
+.muted{color:var(--muted)} .small{font-size:12.5px} .center{text-align:center} .mt{margin-top:14px}
+.w100{width:100%}
+
+.screen{display:none;max-width:560px;margin:0 auto;min-height:var(--app-h,100vh)}
+.screen.active{display:block}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);border:1px solid var(--line)}
+.pad{padding:16px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;padding:12px 16px;font-weight:650;transition:transform .12s,background .2s,opacity .2s}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--accent);color:#fff;box-shadow:0 6px 16px rgba(46,158,91,.28)}
+.btn-ghost{background:var(--card);border:1px solid var(--line)}
+.btn-lg{width:100%;padding:15px;font-size:16px;border-radius:16px;flex-direction:column;gap:2px}
+.btn-sub{font-size:12px;font-weight:500;opacity:.8}
+.btn-sm{padding:8px 13px;font-size:13px;border-radius:11px}
+.btn-danger{color:var(--danger);background:transparent;border:1px solid var(--line)}
+.pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;background:var(--accent-soft);color:var(--accent-d);white-space:nowrap}
+.pill.demo{background:var(--warn-soft);color:#B7791F}
+.pill.warn{background:var(--warn-soft);color:#B7791F}
+
+/* ---------- ONBOARDING ---------- */
+#onboarding.active{display:flex;flex-direction:column;height:var(--app-h,100vh);position:relative;overflow:hidden}
+.ob-skip{position:absolute;top:12px;right:14px;color:var(--muted);font-size:14px;padding:8px 10px;z-index:3;font-weight:600}
+.ob-track{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.ob-track::-webkit-scrollbar{display:none}
+.ob-slide{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:56px 28px 10px;text-align:center}
+.ob-art{position:relative;width:230px;height:230px;margin-bottom:30px}
+.ob-circle{position:absolute;inset:22px;border-radius:50%;background:radial-gradient(circle at 30% 28%,var(--card),var(--accent-soft) 70%);display:grid;place-items:center;font-size:86px;box-shadow:inset 0 0 0 10px rgba(46,158,91,.06),var(--shadow)}
+.ob-float{position:absolute;font-size:26px;background:var(--card);border-radius:14px;padding:7px 9px;box-shadow:var(--shadow);animation:float 3.2s ease-in-out infinite;border:1px solid var(--line)}
+.ob-float.f1{top:6px;left:4px}.ob-float.f2{top:30px;right:-6px;animation-delay:.6s}.ob-float.f3{bottom:8px;left:18px;animation-delay:1.2s}
+.ob-float.txt{font-size:12.5px;font-weight:800;color:var(--accent-d)}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.ob-kicker{font-size:12px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+.ob-slide h2{font-size:24px;line-height:1.22;margin-bottom:12px;letter-spacing:-.3px;max-width:360px}
+.ob-slide p{color:var(--muted);font-size:16px;max-width:340px}
+.ob-bottom{padding:12px 24px calc(22px + var(--safe-b))}
+.ob-dots{display:flex;justify-content:center;gap:8px;margin-bottom:18px}
+.ob-dots i{width:8px;height:8px;border-radius:8px;background:var(--line);transition:.3s}
+.ob-dots i.on{width:26px;background:var(--accent)}
+
+/* ---------- LOGIN ---------- */
+#login.active{display:flex;flex-direction:column;justify-content:center;padding:28px 20px calc(28px + var(--safe-b))}
+.logo{width:78px;height:78px;border-radius:24px;background:linear-gradient(135deg,var(--accent),#9BD86F);display:grid;place-items:center;font-size:40px;margin:0 auto 14px;box-shadow:0 10px 26px rgba(46,158,91,.3)}
+.login-title{text-align:center;font-size:24px;font-weight:800;letter-spacing:-.3px}
+.login-sub{text-align:center;color:var(--muted);margin:6px 0 22px}
+.login-card{padding:18px}
+.field{display:block;margin-bottom:12px}
+.field>span{display:block;font-size:13px;color:var(--muted);margin:0 0 6px 4px;font-weight:650}
+.input{width:100%;padding:14px 16px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);outline:none;transition:border .2s}
+.input:focus{border-color:var(--accent)}
+.login-err{color:var(--danger);font-size:13px;min-height:18px;margin:0 4px 8px}
+.divider{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;margin:18px 0}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+
+/* ---------- STUDENT APP ---------- */
+.page{padding:14px 16px calc(98px + var(--safe-b))}
+.hello{display:flex;align-items:center;gap:12px;margin:4px 0 16px}
+.avatar{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px;overflow:hidden;flex-shrink:0}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.avatar.xl{width:64px;height:64px;font-size:24px}
+.hello-txt{flex:1;min-width:0}
+.hello-name{font-size:19px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hello-sub{color:var(--muted);font-size:13.5px}
+.hello-sub b{color:var(--accent)}
+.page-head{margin:4px 0 14px}
+.page-head h1{font-size:23px;font-weight:800;letter-spacing:-.3px}
+.page-head p{color:var(--muted);font-size:13.5px;margin-top:2px}
+.sec-title{font-size:15px;font-weight:800;margin:20px 2px 10px;display:flex;align-items:center;justify-content:space-between}
+.sec-title.nomt{margin-top:0}
+.sec-title .link{font-size:13px;color:var(--accent);font-weight:700}
+
+/* stories */
+.stories{display:flex;gap:14px;overflow-x:auto;padding:2px 2px 14px;scrollbar-width:none}
+.stories::-webkit-scrollbar{display:none}
+.story-item{display:flex;flex-direction:column;align-items:center;gap:6px;width:76px;flex-shrink:0}
+.story-ring{width:70px;height:70px;border-radius:50%;padding:3px;background:conic-gradient(from 210deg,#2E9E5B,#9BD86F,#F2C14E,#2E9E5B);transition:transform .15s}
+.story-item:active .story-ring{transform:scale(.94)}
+.story-item.seen .story-ring{background:var(--line)}
+.story-in{width:100%;height:100%;border-radius:50%;background:var(--card);border:3px solid var(--bg);display:grid;place-items:center;font-size:28px}
+.story-label{font-size:11.5px;text-align:center;line-height:1.2;font-weight:600}
+
+/* hero */
+.hero{padding:18px;background:linear-gradient(165deg,var(--card) 55%,var(--accent-soft) 100%)}
+.hero-top{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+.ring{position:relative;width:108px;height:108px;flex-shrink:0}
+.ring svg{transform:rotate(-90deg);display:block}
+.ring circle{transition:stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1)}
+.ring-txt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring-txt b{font-size:25px;font-weight:800;line-height:1}
+.ring-txt small{font-size:11px;color:var(--muted);margin-top:2px}
+.hero-stats{flex:1;display:grid;gap:8px}
+.hs{background:var(--bg);border-radius:14px;padding:9px 12px}
+.hs-v{font-size:19px;font-weight:800;display:block;line-height:1.2}
+.hs-v small{font-size:13px;color:var(--muted);font-weight:600}
+.hs-l{font-size:11.5px;color:var(--muted)}
+.hero-bar{height:8px;border-radius:8px;background:var(--bg2);overflow:hidden;margin-bottom:14px}
+.hero-bar div{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));border-radius:8px;transition:width .8s}
+
+/* today mini list */
+.mini-tasks{padding:6px 14px}
+.mt-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.mt-row:last-child{border-bottom:0}
+.mt-row .mt-t{flex:1}
+.mt-row .mt-c{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:12px;color:#fff;font-weight:800}
+.mt-row.done .mt-c{background:var(--accent);border-color:var(--accent)}
+.mt-row.done .mt-t{color:var(--muted);text-decoration:line-through}
+
+/* lessons catalog */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none;position:sticky;top:0;background:var(--bg);z-index:5}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex-shrink:0;padding:9px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:13.5px;font-weight:650;white-space:nowrap;transition:.2s}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.chip .cnt{opacity:.65;margin-left:4px;font-weight:600}
+.lgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:430px){.lgrid{grid-template-columns:repeat(3,1fr)}}
+.lcard{position:relative;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:7px;min-height:122px;box-shadow:var(--shadow);transition:transform .12s}
+.lcard:active{transform:scale(.96)}
+.lc-top{display:flex;justify-content:space-between;align-items:center}
+.lc-day{font-weight:800;font-size:15px}
+.lc-ico{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;background:var(--bg2);font-weight:800}
+.lcard.s-done .lc-ico{background:var(--accent);color:#fff}
+.lcard.s-open{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft),var(--shadow)}
+.lcard.s-open .lc-ico{background:var(--accent-soft);color:var(--accent-d)}
+.lcard.s-locked{opacity:.55;box-shadow:none;background:var(--bg2)}
+.lc-topic{font-size:12.5px;color:var(--muted);line-height:1.3;flex:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lc-bottom{display:flex;align-items:center;gap:8px}
+.mini-bar{flex:1;height:5px;border-radius:5px;background:var(--bg2);overflow:hidden}
+.mini-bar div{height:100%;background:var(--accent);border-radius:5px;transition:width .4s}
+.lc-count{font-size:12px;font-weight:800;color:var(--muted)}
+.lc-tag{position:absolute;top:-8px;right:10px;font-size:10px;font-weight:800;letter-spacing:.6px;background:var(--accent);color:#fff;padding:2px 7px;border-radius:6px}
+.lc-fb{position:absolute;top:-8px;left:10px;font-size:10px;font-weight:800;background:var(--warn-soft);color:#B7791F;padding:2px 6px;border-radius:6px}
+.empty{padding:34px 16px;text-align:center;color:var(--muted)}
+.empty div{font-size:40px;margin-bottom:8px}
+
+/* lesson head + tasks */
+.lh{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.lh-day{font-size:12px;font-weight:800;color:var(--accent);letter-spacing:.8px;text-transform:uppercase}
+.lh h2{font-size:20px;font-weight:800;line-height:1.2;letter-spacing:-.2px;margin-top:2px}
+.lh-count{font-size:14px;font-weight:800;background:var(--accent-soft);color:var(--accent-d);padding:6px 11px;border-radius:12px;white-space:nowrap}
+.lh-bar{height:6px;border-radius:6px;background:var(--bg2);overflow:hidden;margin-top:12px}
+.lh-bar div{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .4s}
+.tasks{list-style:none;display:grid;gap:9px;margin:14px 0 16px}
+.task{width:100%;display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:16px;background:var(--bg);border:1.5px solid var(--line);text-align:left;transition:background .2s,border-color .2s}
+.task:active:not(:disabled){transform:scale(.98)}
+.t-ico{font-size:21px;width:40px;height:40px;border-radius:12px;background:var(--card);display:grid;place-items:center;flex-shrink:0;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.t-txt{flex:1;min-width:0;display:flex;flex-direction:column}
+.t-title{font-weight:700;font-size:14.5px;line-height:1.25}
+.t-hint{font-size:12px;color:var(--muted);margin-top:1px}
+.t-arrow{color:var(--muted);font-size:13px;opacity:.5;letter-spacing:-2px}
+.t-check{width:30px;height:30px;border-radius:50%;border:2px solid var(--lock);display:grid;place-items:center;font-weight:900;color:#fff;flex-shrink:0;transition:all .28s cubic-bezier(.3,1.6,.6,1)}
+.task.done{background:var(--accent-soft);border-color:transparent}
+.task.done .t-check{background:var(--accent);border-color:var(--accent);transform:scale(1.08)}
+.task.done .t-title{color:var(--accent-d)}
+.task:disabled{cursor:default}
+.note-label{font-size:13px;font-weight:800;margin:4px 2px 8px;color:var(--text)}
+.note-input{width:100%;min-height:100px;resize:vertical;padding:12px 14px;border-radius:14px;border:1.5px dashed var(--lock);background:var(--bg);outline:none;line-height:1.45}
+.note-input:focus{border-style:solid;border-color:var(--accent)}
+.note-view{background:var(--bg);border-radius:14px;padding:12px 14px;font-size:14px;word-break:break-word;border:1px solid var(--line)}
+.feedback{margin-top:12px;background:var(--accent-soft);border-radius:14px;padding:12px 14px;border-left:4px solid var(--accent)}
+.feedback-h{font-size:12.5px;font-weight:800;color:var(--accent-d);margin-bottom:4px;display:flex;justify-content:space-between;gap:8px}
+.feedback-h span{font-weight:600;opacity:.8}
+.fb-wait{margin-top:12px;background:var(--warn-soft);border-radius:14px;padding:10px 14px;font-size:13px;color:#9A6A16}
+body.dark .fb-wait{color:#E9C27A}
+.btn-submit{width:100%;flex-direction:column;gap:2px;padding:14px;border-radius:16px;background:var(--accent);color:#fff;font-weight:850;letter-spacing:.8px;font-size:16px;box-shadow:0 8px 20px rgba(46,158,91,.3)}
+.btn-submit small{font-size:12px;font-weight:550;letter-spacing:0;opacity:.92}
+.btn-submit.disabled{background:var(--lock);box-shadow:none}
+.btn-submit.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.submitted-badge{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px;border-radius:16px;background:var(--accent-soft);color:var(--accent-d);font-weight:800}
+.lesson-inline{padding:16px}
+
+/* history */
+.hist{display:flex;gap:12px;align-items:flex-start;padding:13px 14px;margin-bottom:10px;width:100%;text-align:left}
+.hist-day{width:46px;height:46px;border-radius:14px;background:var(--accent-soft);color:var(--accent-d);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:16px;line-height:1;flex-shrink:0}
+.hist-day small{font-size:9.5px;letter-spacing:.5px;font-weight:700;margin-bottom:2px}
+.hist-mid{flex:1;min-width:0}
+.hist-mid b{display:block;font-size:14px}
+.hist-mid p{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* bottom nav */
+.bnav{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);background:color-mix(in srgb,var(--card) 90%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 6px calc(6px + var(--safe-b));z-index:20}
+.bnav button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:12px;font-size:10.5px;font-weight:700;color:var(--muted);position:relative;white-space:nowrap}
+.bnav .ni{font-size:21px;filter:grayscale(1);opacity:.65;transition:.2s}
+.bnav button.on{color:var(--accent)}
+.bnav button.on .ni{filter:none;opacity:1;transform:translateY(-1px) scale(1.06)}
+.bnav .dot{position:absolute;top:5px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:#E55353;border:2px solid var(--card)}
+
+/* profile */
+.prof{display:flex;align-items:center;gap:14px;padding:16px;margin-bottom:12px}
+.prof h2{font-size:19px;font-weight:800}
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+.stat-grid.three{grid-template-columns:repeat(3,1fr)}
+.stat{padding:13px 14px}
+.stat b{font-size:21px;font-weight:800;display:block;line-height:1.2}
+.stat span{font-size:12px;color:var(--muted)}
+.map{display:grid;grid-template-columns:repeat(9,1fr);gap:5px}
+.map i{aspect-ratio:1;border-radius:8px;background:var(--bg2);display:grid;place-items:center;font-size:10.5px;font-style:normal;font-weight:800;color:var(--muted);cursor:pointer}
+.map i.done{background:var(--accent);color:#fff}
+.map i.cur{background:var(--accent-soft);color:var(--accent-d);box-shadow:inset 0 0 0 2px var(--accent)}
+.map i.fb::after{content:"";position:absolute}
+.legend{display:flex;gap:14px;margin-top:12px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend em{width:12px;height:12px;border-radius:4px;display:inline-block;background:var(--bg2)}
+.legend em.d{background:var(--accent)} .legend em.c{background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)}
+.stack{display:grid;gap:10px;margin:14px 0}
+
+/* sheet */
+.overlay{position:fixed;inset:0;background:rgba(15,20,17,.45);opacity:0;pointer-events:none;transition:opacity .3s;z-index:50}
+.overlay.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;max-height:calc(var(--app-h,100vh) * .92);background:var(--card);border-radius:24px 24px 0 0;z-index:51;transform:translateY(105%);transition:transform .38s cubic-bezier(.2,.9,.25,1);display:flex;flex-direction:column;box-shadow:0 -10px 40px rgba(0,0,0,.18)}
+.sheet.on{transform:translateY(0)}
+.sheet.dragging{transition:none}
+.sheet-grab{padding:10px 0 6px;display:flex;justify-content:center;touch-action:none;cursor:grab;flex-shrink:0}
+.sheet-grab span{width:44px;height:5px;border-radius:5px;background:var(--line)}
+.sheet-body{overflow-y:auto;padding:6px 18px 18px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;flex:1}
+.sheet-footer{flex-shrink:0;padding:12px 16px calc(12px + var(--safe-b));background:var(--card);border-top:1px solid var(--line)}
+.sheet-footer:empty{display:none}
+
+/* stories viewer */
+.story{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;max-width:560px;margin:0 auto;color:#fff;transition:background .3s}
+.story[hidden]{display:none}
+.story-bars{display:flex;gap:4px;padding:12px 12px 0;position:relative;z-index:4}
+.story-bars span{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.32);overflow:hidden}
+.story-bars span i{display:block;height:100%;width:0;background:#fff}
+.story-bars span.done i{width:100%}
+.story-bars span.run i{animation:storyrun 7s linear forwards}
+@keyframes storyrun{to{width:100%}}
+.story-top{display:flex;align-items:center;gap:10px;padding:12px 14px;position:relative;z-index:4}
+.story-top .sa{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;font-size:18px}
+.story-top b{flex:1;font-size:14px}
+.story-close{color:#fff;font-size:22px;width:40px;height:40px}
+.story-content{flex:1;display:flex;flex-direction:column;justify-content:center;padding:20px 28px;position:relative;z-index:1}
+.st-emoji{font-size:66px;margin-bottom:16px}
+.st-kicker{font-size:12px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;opacity:.8;margin-bottom:10px}
+.st-title{font-size:26px;font-weight:850;line-height:1.2;margin-bottom:12px;letter-spacing:-.3px}
+.st-text{font-size:17px;opacity:.94;line-height:1.5;white-space:pre-line}
+.story-tap{position:absolute;top:80px;bottom:110px;z-index:3}
+.story-tap.left{left:0;width:35%}.story-tap.right{right:0;width:65%}
+.story-foot{position:relative;z-index:4;padding:0 22px calc(26px + var(--safe-b))}
+.story-foot .btn{width:100%;background:#fff;color:#1D2721;padding:14px;border-radius:16px}
+
+/* toast + confetti */
+.toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-b));transform:translate(-50%,20px);background:#1D2721;color:#fff;padding:11px 16px;border-radius:14px;font-size:14px;font-weight:650;opacity:0;pointer-events:none;transition:.3s;z-index:200;max-width:88%;width:max-content;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+body.dark .toast{background:#EDF3EF;color:#121815}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.confetti{position:fixed;left:50%;top:60%;font-size:22px;pointer-events:none;z-index:150;animation:boom 1.4s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes boom{0%{transform:translate(-50%,-50%) scale(.3);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--r)) scale(1.1);opacity:0}}
+
+/* teacher */
+.t-head{display:flex;align-items:center;gap:12px;margin:4px 0 16px}
+.t-head h1{font-size:21px;font-weight:800;letter-spacing:-.2px}
+.live{display:inline-flex;align-items:center;gap:5px;color:var(--accent);font-weight:800}
+.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent);animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(46,158,91,.5)}100%{box-shadow:0 0 0 8px rgba(46,158,91,0)}}
+.seg{display:flex;background:var(--bg2);padding:4px;border-radius:14px;margin-bottom:14px;gap:4px}
+.seg button{flex:1;padding:9px 4px;border-radius:11px;font-size:13px;font-weight:750;color:var(--muted);white-space:nowrap}
+.seg button.on{background:var(--card);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.srow{display:flex;gap:12px;align-items:center;padding:12px 14px;width:100%;text-align:left;margin-bottom:10px}
+.srow .avatar{width:42px;height:42px;font-size:15px}
+.sr-mid{flex:1;min-width:0}
+.sr-name{font-weight:750;display:flex;gap:6px;align-items:center;white-space:nowrap;overflow:hidden}
+.sr-meta{font-size:12px;color:var(--muted);margin:1px 0 7px}
+.sr-right{text-align:right;font-size:12px;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.sr-right b{font-size:16px}
+.badge{background:#E55353;color:#fff;border-radius:999px;font-size:11px;padding:2px 7px;font-weight:800}
+.sub-card{padding:14px;margin-bottom:10px}
+.sc-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.sc-time{margin-left:auto;font-size:12px;color:var(--muted)}
+.sc-topic{font-size:12.5px;color:var(--muted);margin-bottom:8px}
+.sc-tasks{font-size:15px;letter-spacing:2px;margin-bottom:8px}
+.fb-edit{margin-top:10px;display:grid;gap:8px}
+.fb-input{width:100%;min-height:64px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);outline:none;resize:vertical}
+.fb-input:focus{border-color:var(--accent)}
+.fb-edit .btn{justify-self:end}
+.fb-edit.saved .fb-input{border-color:var(--accent)}
+.search{margin-bottom:12px}
+.ts-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.ts-head h2{font-size:19px;font-weight:800}
+.code-out{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:12px 14px;border-radius:14px;background:var(--accent-soft);font-weight:800;color:var(--accent-d);font-size:18px;letter-spacing:1px}
+.set-card{padding:16px;margin-bottom:12px}
+.set-card h3{font-size:15px;font-weight:800;margin-bottom:4px}
+.set-card p{font-size:12.5px;color:var(--muted);margin-bottom:10px}
+.cdlg{position:fixed;inset:0;z-index:300;background:rgba(15,20,17,.5);display:flex;align-items:center;justify-content:center;padding:24px}
+.cdlg-box{background:var(--card);border-radius:20px;padding:20px;max-width:340px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.cdlg-box p{font-size:15.5px;margin-bottom:16px;line-height:1.45}
+.cdlg-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+</style>
+</head>
+<body>
+
+<!-- ============ 1. ONBOARDING ============ -->
+<section id="onboarding" class="screen">
+  <button class="ob-skip" id="obSkip" data-action="ob-finish">Oʻtkazib yuborish</button>
+  <div class="ob-track" id="obTrack">
+    <div class="ob-slide">
+      <div class="ob-art">
+        <div class="ob-circle">🧭</div>
+        <span class="ob-float f1">😵‍💫</span><span class="ob-float f2 txt">36 kun</span><span class="ob-float f3">📚</span>
+      </div>
+      <div class="ob-kicker">Muammo va yechim</div>
+      <h2>Ingliz tilida tartibsiz oʻqishdan charchadingizmi?</h2>
+      <p>36 kunlik aniq reja bilan Pre-Intermediate darajani tizimli yakunlang.</p>
+    </div>
+    <div class="ob-slide">
+      <div class="ob-art">
+        <div class="ob-circle">✅</div>
+        <span class="ob-float f1">🎬</span><span class="ob-float f2 txt">5 / 5</span><span class="ob-float f3">✍️</span>
+      </div>
+      <div class="ob-kicker">Qanday ishlaydi</div>
+      <h2>Har kuni 5 ta oddiy vazifa</h2>
+      <p>Har kuni 5 ta oddiy vazifani bajaring, belgilang va <b>“Submit Homework”</b> tugmasini bosib keyingi darsni oching.</p>
+    </div>
+    <div class="ob-slide">
+      <div class="ob-art">
+        <div class="ob-circle">👩‍🏫</div>
+        <span class="ob-float f1">💬</span><span class="ob-float f2 txt">Feedback</span><span class="ob-float f3">📈</span>
+      </div>
+      <div class="ob-kicker">Natija</div>
+      <h2>Siz yolgʻiz emassiz</h2>
+      <p>Oʻqituvchingiz har bir qadamingizni kuzatib boradi va sizga shaxsiy tavsiyalar beradi.</p>
+    </div>
+  </div>
+  <div class="ob-bottom">
+    <div class="ob-dots" id="obDots"><i class="on"></i><i></i><i></i></div>
+    <button class="btn btn-primary btn-lg" id="obBtn" data-action="ob-next">Keyingi →</button>
+  </div>
+</section>
+
+<!-- ============ 2a. LOGIN ============ -->
+<section id="login" class="screen">
+  <div class="logo">🎯</div>
+  <h1 class="login-title">Pre-Intermediate Track</h1>
+  <p class="login-sub">36 kunlik ingliz tili yoʻli · Har kuni 5 ta vazifa</p>
+  <div class="card login-card">
+    <label class="field"><span>Ismingiz</span>
+      <input id="inName" class="input" placeholder="Masalan: Aziza" autocomplete="given-name" maxlength="40">
+    </label>
+    <label class="field"><span>Kirish kodi</span>
+      <input id="inCode" class="input" placeholder="Masalan: PI101" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="20">
+    </label>
+    <div class="login-err" id="loginErr"></div>
+    <button class="btn btn-primary btn-lg" data-action="login">Kirish →</button>
+  </div>
+  <div class="divider">yoki</div>
+  <button class="btn btn-ghost btn-lg" data-action="demo">👀 Demo Mode<span class="btn-sub">Roʻyxatdan oʻtmasdan bir bosishda koʻrish</span></button>
+  <p class="muted small center mt">Kodni oʻqituvchingizdan oling. Oʻqituvchilar maxsus kod bilan kiradi.</p>
+</section>
+
+<!-- ============ 2b–4. STUDENT APP ============ -->
+<section id="studentApp" class="screen">
+  <main class="page" id="page"></main>
+  <nav class="bnav">
+    <button data-action="goto" data-page="home"><span class="ni">🏠</span>Bosh sahifa</button>
+    <button data-action="goto" data-page="lessons"><span class="ni">📚</span>Darslar 1–36</button>
+    <button data-action="goto" data-page="submit"><span class="ni">✅</span>Topshirish<i class="dot" id="navDot" hidden></i></button>
+    <button data-action="goto" data-page="profile"><span class="ni">👤</span>Profil</button>
+  </nav>
+</section>
+
+<!-- ============ 5. TEACHER APP ============ -->
+<section id="teacherApp" class="screen">
+  <main class="page" id="tPage"></main>
+</section>
+
+<!-- Bottom sheet -->
+<div class="overlay" id="overlay" data-action="sheet-close"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true">
+  <div class="sheet-grab" id="sheetGrab"><span></span></div>
+  <div class="sheet-body" id="sheetBody"></div>
+  <div class="sheet-footer" id="sheetFooter"></div>
+</div>
+
+<!-- Story viewer -->
+<div class="story" id="story" hidden>
+  <div class="story-bars" id="storyBars"></div>
+  <div class="story-top"><span class="sa" id="storyAva"></span><b id="storyName"></b><button class="story-close" data-action="story-close" aria-label="Yopish">✕</button></div>
+  <div class="story-content" id="storyContent"></div>
+  <div class="story-tap left" data-action="story-prev"></div>
+  <div class="story-tap right" data-action="story-next"></div>
+  <div class="story-foot" id="storyFoot"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   KONFIGURATSIYA
+   ========================================================= */
+const CONFIG = {
+  TOTAL_DAYS: 36,
+  // ⚠️ Prod uchun: oʻqituvchi kodini backend (Supabase Edge Function / Firebase Function)
+  // orqali Telegram initData imzosini tekshirib tasdiqlang. Frontendda saqlangan kod — faqat MVP uchun.
+  TEACHER_CODE: 'TEACHER2026',
+  STUDENT_CODE_RE: /^PI\d{3,4}$/,
+  SYNC_PROVIDER: 'local'          // 'local' | 'firebase' | 'supabase'
+};
+const TOTAL = CONFIG.TOTAL_DAYS;
+const LS = {
+  DB: 'pit_db_v1',                // asosiy maʼlumotlar bazasi
+  DEMO_DB: 'pit_demo_db_v1',      // demo rejim uchun alohida (haqiqiy maʼlumotni ifloslamaydi)
+  SESSION: 'pit_session_v1',
+  ONBOARD: 'pit_onboarded_v1',
+  STORIES: 'pit_stories_seen_v1'
+};
+
+/* Har kuni doimiy 5 ta vazifa */
+const TASKS = [
+  { icon:'🎬', title:'Watching podcast on the YouTube', hint:'Kunlik podkastni oxirigacha koʻring' },
+  { icon:'🎧', title:'6 min english transcript',        hint:'6 daqiqalik matnni tinglab, oʻqib chiqing' },
+  { icon:'📝', title:'Listening test',                  hint:'Tinglab tushunish testini bajaring' },
+  { icon:'📖', title:'Reading analyze',                 hint:'Matnni tahlil qiling, yangi soʻzlarni yozing' },
+  { icon:'✍️', title:'Writing',                         hint:'Mavzu boʻyicha qisqa matn yozing' }
+];
+
+const TOPICS = [
+  'Present Simple & daily routines','Present Continuous','Present Simple vs Continuous','Past Simple (regular verbs)',
+  'Past Simple (irregular verbs)','Past Continuous','Used to','Countable & Uncountable nouns',
+  'Some / Any / Much / Many','Comparatives','Superlatives','Future: will',
+  'Future: be going to','Present Continuous for plans','Present Perfect: experiences','Present Perfect: just / already / yet',
+  'Present Perfect vs Past Simple','For & Since','Can / Could / Be able to','Must / Have to',
+  'Should — giving advice','Zero Conditional','First Conditional','Second Conditional',
+  'Passive Voice (present)','Passive Voice (past)','Gerunds & Infinitives','Relative clauses',
+  'Reported speech','Question tags','Everyday phrasal verbs','Adverbs of frequency & manner',
+  'Articles: a / an / the','Prepositions of time & place','Review: all tenses','Final review & progress check'
+];
+
+const TIPS = [
+  { t:'Yangi soʻzni 3 marta ishlating', d:'Bugun oʻrgangan soʻzingizni gapirishda, yozishda va xayolingizda 3 marta qoʻllang — u xotirada mustahkam qoladi.' },
+  { t:'Shadowing usuli', d:'Podkastdan 1 ta gapni tanlang va spiker bilan bir vaqtda takrorlang. Talaffuz va ritm tez yaxshilanadi.' },
+  { t:'Xatodan qoʻrqmang', d:'Writing qismida mukammallikka emas, fikrni erkin yozishga eʼtibor bering. Xatolarni oʻqituvchingiz koʻrsatadi.' },
+  { t:'Transcript bilan 2 bosqich', d:'Avval matnsiz tinglang, keyin transcript bilan. Tushunmagan joylarni belgilab oling.' },
+  { t:'Kichik, lekin har kuni', d:'Kuniga 40–50 daqiqa muntazam oʻqish haftada bir marta 5 soat oʻqishdan ancha samaraliroq.' },
+  { t:'Collocations yodlang', d:'Soʻzlarni alohida emas, birikma bilan yodlang:\nmake a decision · take a photo · do homework.' },
+  { t:'Oʻzingizni yozib oling', d:'Writing matningizni ovoz chiqarib oʻqing va telefonga yozib oling. Bir oydan keyin farqni eshitasiz!' },
+  { t:'Reading: avval savollar', d:'Matnni oʻqishdan oldin savollarni koʻrib chiqing — nimani qidirayotganingizni bilasiz.' }
+];
+
+const PODCASTS = [
+  { name:'6 Minute English — BBC', why:'Qisqa, aniq va transcript bilan. Pre-Intermediate uchun ideal tanlov.', q:'BBC 6 Minute English' },
+  { name:'English Learning for Curious Minds', why:'Qiziqarli hikoyalar sekin va tushunarli tilda aytiladi.', q:'English Learning for Curious Minds' },
+  { name:'VOA Learning English', why:'Sekin oʻqilgan yangiliklar — tinglab tushunish uchun ajoyib mashq.', q:'VOA Learning English' },
+  { name:'Luke’s English Podcast', why:'Britaniya talaffuzi, hazil va jonli suhbatlar.', q:'Lukes English Podcast' },
+  { name:'All Ears English', why:'Amerikacha kundalik iboralar va suhbat koʻnikmalari.', q:'All Ears English podcast' },
+  { name:'Speak English with Vanessa', why:'Kundalik hayotdagi real inglizcha iboralar va talaffuz.', q:'Speak English with Vanessa' }
+];
+
+const DEFAULT_TEACHER_MSG = 'Har kuni ozgina — lekin har kuni! 💚\nVazifalarni bajarib, Writing qismida fikringizni erkin yozing. Men har bir ishingizni oʻqib, izoh qoldiraman.';
+
+/* =========================================================
+   YORDAMCHI FUNKSIYALAR
+   ========================================================= */
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const linkify = s => esc(s)
+  .replace(/(https?:\/\/[^\s<]+)/g, u => `<a href="${u}" data-action="open-link" data-url="${u}">${u}</a>`)
+  .replace(/\n/g, '<br>');
+const pad2 = n => String(n).padStart(2, '0');
+const dayKey = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; };
+const MONTHS = ['yan','fev','mar','apr','may','iyun','iyul','avg','sen','okt','noy','dek'];
+const fmtDate = t => { if (!t) return '—'; const d = new Date(t); return `${d.getDate()}-${MONTHS[d.getMonth()]}, ${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+const fmtDay  = t => { if (!t) return '—'; const d = new Date(t); return `${d.getDate()}-${MONTHS[d.getMonth()]} ${d.getFullYear()}`; };
+const ago = t => {
+  if (!t) return 'hali kirmagan';
+  const s = (Date.now() - t) / 1000;
+  if (s < 60) return 'hozirgina';
+  if (s < 3600) return Math.floor(s / 60) + ' daqiqa oldin';
+  if (s < 86400) return Math.floor(s / 3600) + ' soat oldin';
+  const d = Math.floor(s / 86400);
+  return d === 1 ? 'kecha' : d + ' kun oldin';
+};
+const firstName = n => String(n || '').trim().split(/\s+/)[0] || 'Doʻstim';
+const initials = n => String(n || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase() || '?';
+const todayIndex = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5);
+/* Xavfsiz localStorage: cheklangan WebView'larda xotiradagi zaxiraga oʻtadi */
+const LSX = (() => {
+  try { const k = '__pit_t'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return localStorage; }
+  catch (e) { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } }; }
+})();
+const readJSON = k => { try { return JSON.parse(LSX.getItem(k)); } catch (e) { return null; } };
+const writeJSON = (k, v) => { try { LSX.setItem(k, JSON.stringify(v)); } catch (e) { console.error(e); } };
+
+/* =========================================================
+   TELEGRAM WEBAPP SDK INTEGRATSIYASI
+   ========================================================= */
+const TG = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+let inTG = false;
+const tgOK = v => { try { return inTG && TG.isVersionAtLeast(v); } catch (e) { return false; } };
+const tgUser = () => (inTG && TG.initDataUnsafe && TG.initDataUnsafe.user) || null;
+
+const Haptic = {
+  tap() { try { tgOK('6.1') && TG.HapticFeedback.impactOccurred('light'); } catch (e) {} },
+  sel() { try { tgOK('6.1') && TG.HapticFeedback.selectionChanged(); } catch (e) {} },
+  ok()  { try { tgOK('6.1') && TG.HapticFeedback.notificationOccurred('success'); } catch (e) {} },
+  err() { try { tgOK('6.1') && TG.HapticFeedback.notificationOccurred('error'); } catch (e) {} }
+};
+
+function initTelegram() {
+  inTG = !!(TG && TG.initData);
+  if (TG) { try { TG.ready(); TG.expand(); } catch (e) {} }
+  if (inTG) {
+    try { if (tgOK('7.7') && TG.disableVerticalSwipes) TG.disableVerticalSwipes(); } catch (e) {}
+    try { if (tgOK('6.1')) TG.BackButton.onClick(handleBack); } catch (e) {}
+    TG.onEvent('themeChanged', applyTheme);
+    TG.onEvent('viewportChanged', setAppHeight);
+  } else if (window.matchMedia) {
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyTheme);
+  }
+  window.addEventListener('resize', setAppHeight);
+  applyTheme(); setAppHeight();
+}
+function applyTheme() {
+  const dark = inTG ? TG.colorScheme === 'dark' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.body.classList.toggle('dark', dark);
+  const bg = getComputedStyle(document.body).getPropertyValue('--bg').trim();
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', bg);
+  try { if (tgOK('6.1')) { TG.setHeaderColor(bg); TG.setBackgroundColor(bg); } } catch (e) {}
+  try { if (tgOK('7.10') && TG.setBottomBarColor) TG.setBottomBarColor(bg); } catch (e) {}
+}
+function setAppHeight() {
+  const h = inTG && TG.viewportStableHeight ? TG.viewportStableHeight : window.innerHeight;
+  document.documentElement.style.setProperty('--app-h', h + 'px');
+}
+function updateBackButton() {
+  if (!tgOK('6.1')) return;
+  (App.sheet || App.story !== null) ? TG.BackButton.show() : TG.BackButton.hide();
+}
+function handleBack() {
+  if (App.story !== null) return closeStory();
+  if (App.sheet) return closeSheet();
+}
+function openLink(url) {
+  if (inTG) { try { TG.openLink(url); return; } catch (e) {} }
+  window.open(url, '_blank', 'noopener');
+}
+function confirmDialog(msg) {
+  return new Promise(res => {
+    if (tgOK('6.2')) { try { TG.showConfirm(msg, ok => res(!!ok)); return; } catch (e) {} }
+    // Ilova ichidagi dialog (brauzer confirm() bloklangan muhitlarda ham ishlaydi)
+    const m = document.createElement('div');
+    m.className = 'cdlg';
+    m.innerHTML = `<div class="cdlg-box"><p>${esc(msg)}</p><div class="cdlg-btns">
+      <button class="btn btn-ghost" data-v="0">Bekor qilish</button><button class="btn btn-primary" data-v="1">Ha</button></div></div>`;
+    m.addEventListener('click', e => {
+      const b = e.target.closest('[data-v]');
+      if (b || e.target === m) { m.remove(); res(!!(b && b.dataset.v === '1')); }
+    });
+    document.body.appendChild(m);
+  });
+}
+
+/* =========================================================
+   LOKAL OMBOR (localStorage)
+   Maʼlumot modeli:
+   db = {
+     version: 1,
+     settings: { teacherMessage },
+     students: {
+       PI101: { code, name, tgId, createdAt, lastActive,
+                lessons: { 1: { tasks:[bool×5], note, submittedAt, feedback, feedbackAt, updatedAt } } }
+     }
+   }
+   ========================================================= */
+const emptyLesson = () => ({ tasks:[false,false,false,false,false], note:'', submittedAt:null, feedback:'', feedbackAt:null, updatedAt:null });
+const Store = {
+  key: LS.DB,
+  db: null,
+  empty() { return { version:1, students:{}, settings:{ teacherMessage:'' } }; },
+  use(demo) { this.key = demo ? LS.DEMO_DB : LS.DB; return this.load(); },
+  load() {
+    const db = readJSON(this.key);
+    this.db = db && db.students ? db : this.empty();
+    if (!this.db.settings) this.db.settings = { teacherMessage:'' };
+    return this.db;
+  },
+  persist() { writeJSON(this.key, this.db); },
+  student(code) { return this.db.students[code] || null; },
+  lesson(st, day, create = true) {
+    if (!st.lessons) st.lessons = {};
+    if (!st.lessons[day]) { if (!create) return emptyLesson(); st.lessons[day] = emptyLesson(); }
+    return st.lessons[day];
+  }
+};
+function newStudent(code, name) {
+  const u = tgUser();
+  return { code, name, tgId: u ? u.id : null, createdAt: Date.now(), lastActive: Date.now(), lessons: {} };
+}
+
+/* =========================================================
+   🔌 SINXRONIZATSIYA QATLAMI (Firebase / Supabase uchun tayyor)
+   ---------------------------------------------------------
+   Hozir: localStorage + `storage` hodisasi (bir qurilmadagi
+   boshqa tab/oynalar oʻrtasida real-vaqt yangilanish).
+
+   Real-vaqt bulut sinxronizatsiyasi uchun faqat shu obyekt
+   ichidagi funksiyalarni toʻldiring — qolgan kod oʻzgarmaydi.
+
+   ── SUPABASE ──────────────────────────────────────────────
+   <head> ichiga qoʻshing: https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2 (script tegi bilan)
+   SQL:
+     create table students (
+       code text primary key, name text, tg_id bigint,
+       created_at timestamptz default now(), last_active timestamptz,
+       lessons jsonb default '{}'::jsonb
+     );
+     create table settings (id int primary key default 1, teacher_message text);
+     alter publication supabase_realtime add table students, settings;
+
+   ── FIREBASE (Firestore) ──────────────────────────────────
+   import { initializeApp } from 'firebase/app';
+   import { getFirestore, doc, setDoc, getDoc, updateDoc, collection, onSnapshot } from 'firebase/firestore';
+   Kolleksiyalar: students/{code}, settings/main
+   ========================================================= */
+const Sync = {
+  provider: CONFIG.SYNC_PROVIDER,
+  client: null,
+
+  async init() {
+    // SUPABASE:
+    // this.client = supabase.createClient('https://YOUR.supabase.co', 'YOUR_ANON_KEY');
+    // FIREBASE:
+    // const app = initializeApp({ apiKey:'...', projectId:'...' }); this.client = getFirestore(app);
+  },
+
+  /** Bitta oʻquvchini serverdan olib, lokal omborga yozadi */
+  async pullStudent(code) {
+    // SUPABASE:
+    // const { data } = await this.client.from('students').select('*').eq('code', code).maybeSingle();
+    // if (data) Store.db.students[code] = fromRow(data);
+    // FIREBASE:
+    // const snap = await getDoc(doc(this.client, 'students', code)); if (snap.exists()) Store.db.students[code] = snap.data();
+    return Store.student(code);
+  },
+
+  /** Oʻquvchi progressini saqlash (vazifa belgisi, izoh, topshirish) */
+  async pushStudent(st) {
+    Store.persist();
+    // SUPABASE:
+    // await this.client.from('students').upsert({ code: st.code, name: st.name, tg_id: st.tgId,
+    //   last_active: new Date(st.lastActive).toISOString(), lessons: st.lessons });
+    // FIREBASE:
+    // await setDoc(doc(this.client, 'students', st.code), st, { merge: true });
+  },
+
+  /** Oʻqituvchi feedbacki */
+  async pushFeedback(code, day, text) {
+    Store.persist();
+    // SUPABASE (jsonb ichini yangilash uchun RPC yoki butun lessons ni upsert qiling):
+    // await this.client.from('students').update({ lessons: Store.student(code).lessons }).eq('code', code);
+    // FIREBASE:
+    // await updateDoc(doc(this.client, 'students', code), { [`lessons.${day}.feedback`]: text, [`lessons.${day}.feedbackAt`]: Date.now() });
+  },
+
+  /** Oʻqituvchi paneli uchun barcha oʻquvchilar */
+  async pullAll() {
+    // SUPABASE: const { data } = await this.client.from('students').select('*'); data.forEach(r => Store.db.students[r.code] = fromRow(r));
+    // FIREBASE: (onSnapshot orqali subscribe() ichida keladi)
+    return Store.db.students;
+  },
+
+  /** Oʻqituvchi sozlamalari (story xabari) */
+  async pushSettings(settings) {
+    Store.persist();
+    // SUPABASE: await this.client.from('settings').upsert({ id: 1, teacher_message: settings.teacherMessage });
+    // FIREBASE: await setDoc(doc(this.client, 'settings', 'main'), settings);
+  },
+
+  /** Real-vaqt tinglovchi: maʼlumot oʻzgarsa onChange() chaqiriladi */
+  subscribe(onChange) {
+    window.addEventListener('storage', e => {
+      if (e.key === Store.key) { Store.load(); onChange(); }
+    });
+    // SUPABASE:
+    // this.client.channel('students-rt')
+    //   .on('postgres_changes', { event: '*', schema: 'public', table: 'students' }, p => {
+    //      Store.db.students[p.new.code] = fromRow(p.new); Store.persist(); onChange(); })
+    //   .subscribe();
+    // FIREBASE:
+    // onSnapshot(collection(this.client, 'students'), snap => {
+    //   snap.docChanges().forEach(c => Store.db.students[c.doc.id] = c.doc.data()); Store.persist(); onChange(); });
+  }
+};
+function save(st) { if (st) st.lastActive = Date.now(); Sync.pushStudent(st); }
+
+/* =========================================================
+   PROGRESS MANTIQI (qatʼiy ketma-ketlik)
+   ========================================================= */
+const P = {
+  submitted: (st, d) => !!(st.lessons && st.lessons[d] && st.lessons[d].submittedAt),
+  unlocked:  (st, d) => d === 1 || P.submitted(st, d - 1),
+  tasksDone: (st, d) => { const l = st.lessons && st.lessons[d]; return l ? l.tasks.filter(Boolean).length : 0; },
+  doneCount: st => { let n = 0; for (let d = 1; d <= TOTAL; d++) if (P.submitted(st, d)) n++; return n; },
+  current:   st => { for (let d = 1; d <= TOTAL; d++) if (!P.submitted(st, d)) return d; return TOTAL; },
+  allDone:   st => P.doneCount(st) >= TOTAL,
+  percent:   st => Math.round(P.doneCount(st) / TOTAL * 100),
+  status:    (st, d) => P.submitted(st, d) ? 'done' : P.unlocked(st, d) ? 'open' : 'locked',
+  streak(st) {
+    const days = new Set();
+    Object.values(st.lessons || {}).forEach(l => { if (l.submittedAt) days.add(dayKey(l.submittedAt)); });
+    const d = new Date();
+    if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1);
+    let n = 0;
+    while (days.has(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  },
+  subs(st) {
+    return Object.keys(st.lessons || {}).map(Number).filter(d => P.submitted(st, d))
+      .sort((a, b) => st.lessons[b].submittedAt - st.lessons[a].submittedAt);
+  }
+};
+
+/* =========================================================
+   ILOVA HOLATI
+   ========================================================= */
+const App = {
+  session: null,        // { role:'student'|'teacher', code, name, demo }
+  page: 'home',
+  filter: 'all',
+  sheet: null,          // { type:'lesson', day } | { type:'tstudent', code }
+  story: null,
+  tTab: 'students',
+  tFilter: 'pending',
+  tSearch: '',
+  pendingRefresh: false
+};
+const me = () => App.session ? Store.student(App.session.code) : null;
+
+function show(id) { $$('.screen').forEach(s => s.classList.toggle('active', s.id === id)); window.scrollTo(0, 0); }
+
+/* =========================================================
+   1. ONBOARDING
+   ========================================================= */
+let obIndex = 0;
+function initOnboarding() {
+  const track = $('#obTrack');
+  track.addEventListener('scroll', () => {
+    const i = Math.round(track.scrollLeft / track.clientWidth);
+    if (i !== obIndex) { obIndex = i; paintOnboarding(); Haptic.sel(); }
+  }, { passive: true });
+}
+function paintOnboarding() {
+  $$('#obDots i').forEach((d, i) => d.classList.toggle('on', i === obIndex));
+  const last = obIndex === 2, btn = $('#obBtn');
+  btn.textContent = last ? 'Boshlash 🚀' : 'Keyingi →';
+  btn.dataset.action = last ? 'ob-finish' : 'ob-next';
+  $('#obSkip').style.visibility = last ? 'hidden' : 'visible';
+}
+function showOnboarding() {
+  show('onboarding'); obIndex = 0;
+  $('#obTrack').scrollLeft = 0; paintOnboarding();
+}
+function finishOnboarding() {
+  LSX.setItem(LS.ONBOARD, '1');
+  Haptic.ok();
+  App.session ? enter() : showLogin();
+}
+
+/* =========================================================
+   2a. KIRISH (LOGIN)
+   ========================================================= */
+function showLogin() {
+  show('login');
+  const u = tgUser();
+  if (u && !$('#inName').value) $('#inName').value = [u.first_name, u.last_name].filter(Boolean).join(' ');
+  $('#loginErr').textContent = '';
+}
+async function doLogin() {
+  const name = $('#inName').value.trim();
+  const code = $('#inCode').value.trim().toUpperCase().replace(/\s+/g, '');
+  const err = m => { $('#loginErr').textContent = m; Haptic.err(); };
+
+  if (code === CONFIG.TEACHER_CODE) {
+    Store.use(false); await Sync.pullAll();
+    return startSession({ role:'teacher', code, name: name || 'Ustoz', demo:false });
+  }
+  if (!name) return err('Iltimos, ismingizni kiriting');
+  if (!code) return err('Kirish kodini kiriting');
+  if (!CONFIG.STUDENT_CODE_RE.test(code)) return err('Kod notoʻgʻri. Namuna: PI101');
+
+  Store.use(false);
+  await Sync.pullStudent(code);
+  let st = Store.student(code);
+  if (!st) st = Store.db.students[code] = newStudent(code, name);
+  else { st.name = name; const u = tgUser(); if (u) st.tgId = u.id; }
+  save(st);
+  startSession({ role:'student', code, name, demo:false });
+}
+function startSession(s) {
+  App.session = s; App.page = 'home'; App.tTab = 'students'; App.tSearch = ''; App.filter = 'all';
+  writeJSON(LS.SESSION, s);
+  Store.use(s.demo);
+  Haptic.ok();
+  enter();
+}
+function enter() {
+  const s = App.session;
+  if (s.role === 'teacher') { show('teacherApp'); renderTeacher(); window.scrollTo(0, 0); return; }
+  let st = me();
+  if (!st) { st = Store.db.students[s.code] = newStudent(s.code, s.name); save(st); }
+  show('studentApp'); renderStudent();
+}
+async function logout() {
+  const ok = await confirmDialog(App.session && App.session.demo ? 'Demo rejimdan chiqasizmi?' : 'Hisobdan chiqasizmi? Progressingiz saqlanib qoladi.');
+  if (!ok) return;
+  LSX.removeItem(LS.SESSION);
+  App.session = null; closeSheet(true);
+  Store.use(false);
+  $('#inCode').value = '';
+  showLogin();
+}
+
+/* ---------- DEMO MODE ---------- */
+const DEMO_NOTES = [
+  'Today I watched a BBC podcast about healthy habits. I learned new words: routine, habit, schedule. I usually wake up at 7 am and drink water first.',
+  'Writing: Last weekend I visited my grandparents. We cooked plov together and I took a lot of photos. https://youtu.be/dQw4w9WgXcQ',
+  'Reading analyze: The text was about smart cities. New words — traffic jam, pollution, sensor. I think Tashkent will be a smart city in 10 years.',
+  'When I was a child, I used to play football every evening. Now I don’t have time, but I go to the gym twice a week.',
+  'Listening test: 8/10. Writing — If I had more free time, I would travel to Japan and learn how to make sushi.'
+];
+function seedDemo(demoName) {
+  const now = Date.now(), DAY = 864e5, H = 36e5;
+  const db = Store.empty();
+  db.settings.teacherMessage = 'Bu hafta Writing qismiga koʻproq eʼtibor bering: kamida 80 soʻz yozing va 3 ta yangi soʻz ishlating. Omad! 💪';
+  const mk = (code, name, done, partial, shiftDays, lastAgoH, fbs) => {
+    const st = { code, name, tgId:null, createdAt: now - (done + shiftDays + 2) * DAY, lastActive: now - lastAgoH * H, lessons:{} };
+    for (let d = 1; d <= done; d++) {
+      const ts = now - (done - d + shiftDays) * DAY - 2 * H - (d % 4) * 15 * 60000;
+      const fb = fbs[d] || '';
+      st.lessons[d] = { tasks:[true,true,true,true,true], note: DEMO_NOTES[(d + code.length) % DEMO_NOTES.length],
+        submittedAt: ts, feedback: fb, feedbackAt: fb ? ts + 3 * H : null, updatedAt: ts };
+    }
+    if (done < TOTAL && partial) {
+      st.lessons[done + 1] = { ...emptyLesson(), tasks:[0,1,2,3,4].map(i => i < partial), updatedAt: now - lastAgoH * H };
+    }
+    db.students[code] = st;
+  };
+  mk('DEMO',  demoName, 6, 3, 0, 0.05, {
+    2: 'Great job! Past Simple’dagi irregular fe’llarni yana bir bor takrorlang: went, saw, took. 👍',
+    4: 'Writing juda yaxshi! Keyingi safar “used to” bilan 2–3 ta gap qoʻshing.',
+    5: 'Excellent! Listening natijangiz oʻsyapti. Keep going! 🔥'
+  });
+  mk('PI201', 'Aziza Karimova', 14, 2, 0, 1.5, { 3:'Very good!', 8:'Comparatives toʻgʻri ishlatilgan 👏', 12:'Future forms — aʼlo!' });
+  mk('PI202', 'Jasur Toshmatov', 3, 0, 3, 74, { 1:'Yaxshi boshlanish! Har kuni davom eting.' });
+  mk('PI203', 'Malika Rasulova', 22, 5, 0, 0.3, { 5:'Super!', 10:'Spelling’ga eʼtibor bering: “beautiful”.', 18:'For/Since farqini toʻgʻri tushungansiz.' });
+  mk('PI204', 'Bekzod Aliyev', 9, 1, 1, 26, {});
+  Store.db = db; Store.persist();
+}
+function startDemo() {
+  const u = tgUser();
+  const name = (u && u.first_name) || $('#inName').value.trim() || 'Mehmon';
+  Store.use(true); seedDemo(name);
+  startSession({ role:'student', code:'DEMO', name, demo:true });
+  toast('👀 Demo rejim: namunaviy maʼlumotlar yuklandi');
+}
+
+/* =========================================================
+   2b. ASOSIY EKRAN (HOME)
+   ========================================================= */
+function ringSVG(pct) {
+  const r = 46, c = 2 * Math.PI * r, off = c * (1 - pct / 100);
+  return `<div class="ring">
+    <svg width="108" height="108" viewBox="0 0 108 108">
+      <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent-2)"/></linearGradient></defs>
+      <circle cx="54" cy="54" r="${r}" fill="none" stroke="var(--bg2)" stroke-width="10"/>
+      <circle cx="54" cy="54" r="${r}" fill="none" stroke="url(#rg)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}"/>
+    </svg>
+    <div class="ring-txt"><b>${pct}%</b><small>36 dars</small></div>
+  </div>`;
+}
+function avatarHTML(name) {
+  const u = tgUser();
+  if (u && u.photo_url && App.session && App.session.role === 'student' && !App.session.demo)
+    return `<img src="${esc(u.photo_url)}" alt="">`;
+  return esc(initials(name));
+}
+
+/* ---- Stories ---- */
+function storyList() {
+  const i = todayIndex();
+  const tip = TIPS[i % TIPS.length];
+  const pod = PODCASTS[i % PODCASTS.length];
+  const msg = (Store.db.settings.teacherMessage || '').trim() || DEFAULT_TEACHER_MSG;
+  return [
+    { id:'tip', icon:'💡', label:'Kunlik maslahat', bg:'linear-gradient(160deg,#2E9E5B,#1B5E3A)',
+      kicker:'Kunlik maslahat', emoji:'💡', title: tip.t, text: tip.d },
+    { id:'podcast', icon:'🎧', label:'Podcast tavsiya', bg:'linear-gradient(160deg,#E9663B,#8E2B53)',
+      kicker:'Podcast tavsiya', emoji:'🎧', title: pod.name, text: pod.why,
+      cta: { label:'▶️ YouTubeʼda ochish', url:'https://www.youtube.com/results?search_query=' + encodeURIComponent(pod.q) } },
+    { id:'teacher|' + msg.slice(0, 40), icon:'👩‍🏫', label:'Oʻqituvchi xabari', bg:'linear-gradient(160deg,#3A6FD8,#22356E)',
+      kicker:'Oʻqituvchi xabari', emoji:'👩‍🏫', title:'Ustozdan xabar', text: msg }
+  ];
+}
+function seenStories() {
+  const s = readJSON(LS.STORIES);
+  return s && s.date === dayKey() ? s.ids : [];
+}
+function markStorySeen(id) {
+  const ids = seenStories();
+  if (!ids.includes(id)) { ids.push(id); writeJSON(LS.STORIES, { date: dayKey(), ids }); }
+}
+function storiesHTML() {
+  const seen = seenStories();
+  return storyList().map((s, i) => `
+    <button class="story-item ${seen.includes(s.id) ? 'seen' : ''}" data-action="open-story" data-i="${i}">
+      <span class="story-ring"><span class="story-in">${s.icon}</span></span>
+      <span class="story-label">${s.label}</span>
+    </button>`).join('');
+}
+
+function renderHome() {
+  const st = me();
+  const cur = P.current(st), done = P.doneCount(st), pct = P.percent(st), streak = P.streak(st), all = P.allDone(st);
+  const curLesson = Store.lesson(st, cur, false);
+  const curN = P.tasksDone(st, cur);
+
+  const lastFb = P.subs(st).map(d => ({ d, l: st.lessons[d] })).filter(x => x.l.feedback)
+    .sort((a, b) => (b.l.feedbackAt || 0) - (a.l.feedbackAt || 0))[0];
+
+  return `
+  <header class="hello">
+    <div class="avatar">${avatarHTML(st.name)}</div>
+    <div class="hello-txt">
+      <div class="hello-name">Salom, ${esc(firstName(st.name))}! 👋</div>
+      <div class="hello-sub">${all ? 'Barcha 36 dars yakunlandi 🎓' : `Bugun <b>Dars #${cur}</b> · ${esc(TOPICS[cur - 1])}`}</div>
+    </div>
+    ${App.session.demo ? '<span class="pill demo">DEMO</span>' : ''}
+  </header>
+
+  <div class="stories">${storiesHTML()}</div>
+
+  <section class="hero card">
+    <div class="hero-top">
+      ${ringSVG(pct)}
+      <div class="hero-stats">
+        <div class="hs"><span class="hs-v">${done}<small> / 36</small></span><span class="hs-l">Bajarilgan kunlar</span></div>
+        <div class="hs"><span class="hs-v">${streak} ${streak ? '🔥' : '❄️'}</span><span class="hs-l">Streak — uzluksiz kunlar</span></div>
+      </div>
+    </div>
+    <div class="hero-bar"><div style="width:${pct}%"></div></div>
+    ${all
+      ? `<button class="btn btn-primary btn-lg" data-action="goto" data-page="lessons">🎓 Darslarni koʻrib chiqish</button>`
+      : `<button class="btn btn-primary btn-lg" data-action="open-lesson" data-day="${cur}">📖 Bugungi darsni ochish<span class="btn-sub">Day ${cur} · ${curN}/5 bajarildi</span></button>`}
+  </section>
+
+  ${all ? '' : `
+  <h3 class="sec-title">Bugungi vazifalar <button class="link" data-action="open-lesson" data-day="${cur}">Ochish →</button></h3>
+  <section class="card mini-tasks" data-action="open-lesson" data-day="${cur}">
+    ${TASKS.map((t, i) => `<div class="mt-row ${curLesson.tasks[i] ? 'done' : ''}"><span>${t.icon}</span><span class="mt-t">${t.title}</span><span class="mt-c">${curLesson.tasks[i] ? '✓' : ''}</span></div>`).join('')}
+  </section>`}
+
+  ${lastFb ? `
+  <h3 class="sec-title">Oʻqituvchidan oxirgi izoh</h3>
+  <button class="card pad w100" style="text-align:left" data-action="open-lesson" data-day="${lastFb.d}">
+    <div class="feedback" style="margin:0"><div class="feedback-h">💬 Day ${lastFb.d} <span>${fmtDate(lastFb.l.feedbackAt)}</span></div>${esc(lastFb.l.feedback)}</div>
+  </button>` : ''}
+  `;
+}
+
+/* =========================================================
+   3. DARSLAR KATALOGI
+   ========================================================= */
+function renderLessons() {
+  const st = me();
+  const statuses = Array.from({ length: TOTAL }, (_, i) => P.status(st, i + 1));
+  const cnt = k => k === 'all' ? TOTAL : statuses.filter(s => s === k).length;
+  const chips = [['all','Barchasi'],['open','Ochiq darslar'],['done','Bajarilgan'],['locked','Qulflangan 🔒']];
+  const cur = P.current(st);
+  const days = statuses.map((s, i) => ({ d: i + 1, s })).filter(x => App.filter === 'all' || x.s === App.filter);
+
+  return `
+  <div class="page-head"><h1>Darslar 📚</h1><p>36 kunlik yoʻl · ${P.doneCount(st)} ta dars topshirilgan</p></div>
+  <div class="chips">${chips.map(([k, l]) => `<button class="chip ${App.filter === k ? 'on' : ''}" data-action="filter" data-f="${k}">${l}<span class="cnt">${cnt(k)}</span></button>`).join('')}</div>
+  ${days.length ? `<div class="lgrid">${days.map(({ d, s }) => {
+    const n = P.tasksDone(st, d);
+    const l = st.lessons && st.lessons[d];
+    const ico = s === 'done' ? '✓' : s === 'open' ? '▶' : '🔒';
+    return `<button class="lcard s-${s}" data-action="open-lesson" data-day="${d}">
+      ${s === 'open' && d === cur ? '<span class="lc-tag">BUGUN</span>' : ''}
+      ${l && l.feedback ? '<span class="lc-fb">💬 izoh</span>' : ''}
+      <div class="lc-top"><span class="lc-day">Day ${d}</span><span class="lc-ico">${ico}</span></div>
+      <div class="lc-topic">${esc(TOPICS[d - 1])}</div>
+      <div class="lc-bottom"><div class="mini-bar"><div style="width:${n / 5 * 100}%"></div></div><span class="lc-count">${n}/5</span></div>
+    </button>`;
+  }).join('')}</div>` : `<div class="empty"><div>🗂️</div>Bu boʻlimda hozircha dars yoʻq</div>`}
+  `;
+}
+
+/* =========================================================
+   4. DARS TAFSILOTLARI (Bottom Sheet) — umumiy bloklar
+   ========================================================= */
+function lessonHeadHTML(day) {
+  const st = me(), n = P.tasksDone(st, day);
+  return `<div class="lh">
+      <div><div class="lh-day">Day ${day} / ${TOTAL}</div><h2>${esc(TOPICS[day - 1])}</h2></div>
+      <div class="lh-count" data-count-day="${day}">${n}/5</div>
+    </div>
+    <div class="lh-bar"><div data-bar-day="${day}" style="width:${n / 5 * 100}%"></div></div>`;
+}
+function tasksHTML(day) {
+  const st = me(), l = Store.lesson(st, day, false), sub = P.submitted(st, day);
+  return `<ul class="tasks">${TASKS.map((t, i) => `
+    <li><button class="task ${l.tasks[i] ? 'done' : ''}" data-action="toggle-task" data-day="${day}" data-i="${i}" ${sub ? 'disabled' : ''}>
+      <span class="t-ico">${t.icon}</span>
+      <span class="t-txt"><span class="t-title">${t.title}</span><span class="t-hint">${t.hint}</span></span>
+      <span class="t-arrow">—›</span>
+      <span class="t-check">${l.tasks[i] ? '✓' : ''}</span>
+    </button></li>`).join('')}</ul>`;
+}
+function noteHTML(day) {
+  const st = me(), l = Store.lesson(st, day, false), sub = P.submitted(st, day);
+  let h = '';
+  if (sub) {
+    h += `<div class="note-label">✍️ Sizning javobingiz</div>
+          <div class="note-view">${l.note ? linkify(l.note) : '<i class="muted">Izoh qoldirilmagan</i>'}</div>`;
+  } else {
+    h += `<div class="note-label">✍️ Writing / izoh / havola</div>
+          <textarea class="note-input" data-day="${day}" placeholder="Izoh yoki havola yozing... (Writing matni, YouTube havolasi va h.k.)">${esc(l.note)}</textarea>`;
+  }
+  if (l.feedback) h += `<div class="feedback"><div class="feedback-h">💬 Oʻqituvchi izohi <span>${fmtDate(l.feedbackAt)}</span></div>${linkify(l.feedback)}</div>`;
+  else if (sub) h += `<div class="fb-wait">⏳ Oʻqituvchi izohi kutilmoqda</div>`;
+  return h;
+}
+function submitBtnHTML(day) {
+  const st = me();
+  if (P.submitted(st, day)) return `<div class="submitted-badge">✓ Topshirilgan · ${fmtDate(st.lessons[day].submittedAt)}</div>`;
+  const n = P.tasksDone(st, day);
+  const sub = n < 5 ? `${n}/5 bajarildi — barcha vazifalarni belgilang`
+            : day < TOTAL ? `Keyingi kunni ochish → Day ${day + 1}` : 'Kursni yakunlash 🎓';
+  return `<button class="btn btn-submit ${n < 5 ? 'disabled' : ''}" data-action="submit" data-day="${day}">SUBMIT HOMEWORK<small>${sub}</small></button>`;
+}
+/** Vazifa belgilanganda faqat kerakli qismlarni yangilash (textarea fokusini saqlaydi) */
+function refreshLessonParts(day) {
+  const st = me(), n = P.tasksDone(st, day);
+  $$(`[data-tasks-day="${day}"]`).forEach(el => el.innerHTML = tasksHTML(day));
+  $$(`[data-footer-day="${day}"]`).forEach(el => el.innerHTML = submitBtnHTML(day));
+  $$(`[data-count-day="${day}"]`).forEach(el => el.textContent = `${n}/5`);
+  $$(`[data-bar-day="${day}"]`).forEach(el => el.style.width = (n / 5 * 100) + '%');
+}
+
+/* ---- Sheet boshqaruvi ---- */
+function openLesson(day) {
+  const st = me();
+  if (!P.unlocked(st, day)) {
+    Haptic.err();
+    return toast(`🔒 Avval Day ${day - 1} ni topshiring`);
+  }
+  App.sheet = { type:'lesson', day };
+  renderSheet(); showSheet(); Haptic.tap();
+}
+function renderSheet() {
+  if (!App.sheet) return;
+  if (App.sheet.type === 'lesson') {
+    const day = App.sheet.day;
+    $('#sheetBody').innerHTML = `${lessonHeadHTML(day)}<div data-tasks-day="${day}">${tasksHTML(day)}</div>${noteHTML(day)}`;
+    $('#sheetFooter').innerHTML = `<div data-footer-day="${day}">${submitBtnHTML(day)}</div>`;
+  } else if (App.sheet.type === 'tstudent') {
+    $('#sheetBody').innerHTML = teacherStudentHTML(App.sheet.code);
+    $('#sheetFooter').innerHTML = '';
+  }
+}
+function showSheet() {
+  $('#sheetBody').scrollTop = 0;
+  $('#overlay').classList.add('on'); $('#sheet').classList.add('on');
+  document.body.style.overflow = 'hidden';
+  updateBackButton();
+}
+function closeSheet(silent) {
+  if (!App.sheet) return;
+  const wasLesson = App.sheet.type === 'lesson';
+  App.sheet = null;
+  $('#overlay').classList.remove('on'); $('#sheet').classList.remove('on');
+  $('#sheet').style.transform = '';
+  document.body.style.overflow = '';
+  updateBackButton();
+  if (!silent && App.session) {
+    if (App.session.role === 'student' && wasLesson) renderStudent();
+    if (App.session.role === 'teacher') renderTeacher();
+  }
+}
+/* Pastga tortib yopish */
+(function initSheetDrag() {
+  let y0 = null, dy = 0;
+  const grab = () => $('#sheetGrab'), sheet = () => $('#sheet');
+  document.addEventListener('touchstart', e => {
+    if (!e.target.closest('#sheetGrab')) return;
+    y0 = e.touches[0].clientY; dy = 0; sheet().classList.add('dragging');
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (y0 === null) return;
+    dy = Math.max(0, e.touches[0].clientY - y0);
+    sheet().style.transform = `translateY(${dy}px)`;
+  }, { passive: true });
+  document.addEventListener('touchend', () => {
+    if (y0 === null) return;
+    sheet().classList.remove('dragging'); sheet().style.transform = '';
+    if (dy > 110) closeSheet();
+    y0 = null;
+  });
+  void grab;
+})();
+
+/* ---- Harakatlar ---- */
+function toggleTask(day, i) {
+  const st = me();
+  if (!st || P.submitted(st, day) || !P.unlocked(st, day)) return;
+  const l = Store.lesson(st, day);
+  l.tasks[i] = !l.tasks[i]; l.updatedAt = Date.now();
+  save(st);
+  l.tasks[i] ? Haptic.tap() : Haptic.sel();
+  refreshLessonParts(day);
+  if (App.page !== 'submit') renderStudent(); else updateNavDot();
+  if (l.tasks.every(Boolean)) toast('🎯 5/5! Endi “Submit Homework” tugmasini bosing');
+}
+let noteTimer = null;
+function saveNote(day, text) {
+  const st = me(); if (!st || P.submitted(st, day)) return;
+  const l = Store.lesson(st, day);
+  l.note = text; l.updatedAt = Date.now();
+  Store.persist();
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => save(st), 600);
+}
+async function submitLesson(day, btn) {
+  const st = me();
+  if (P.submitted(st, day)) return;
+  if (!P.unlocked(st, day)) return toast('🔒 Bu dars hali qulflangan');
+  const l = Store.lesson(st, day);
+  const n = l.tasks.filter(Boolean).length;
+  if (n < 5) {
+    Haptic.err();
+    if (btn) { btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake'); }
+    return toast(`Avval barcha vazifalarni belgilang (${n}/5)`);
+  }
+  if (!l.note.trim()) {
+    const ok = await confirmDialog('Writing matni yoki havola qoldirmadingiz. Baribir topshirasizmi?');
+    if (!ok) return;
+  }
+  l.submittedAt = Date.now();
+  save(st);
+  Haptic.ok(); confetti();
+  closeSheet(true);
+  renderStudent();
+  toast(day < TOTAL ? `🎉 Day ${day} topshirildi! Day ${day + 1} ochildi` : '🎓 Tabriklaymiz! 36 kunlik kurs yakunlandi!');
+}
+
+/* =========================================================
+   TOPSHIRISH SAHIFASI
+   ========================================================= */
+function renderSubmit() {
+  const st = me(), cur = P.current(st), all = P.allDone(st);
+  const subs = P.subs(st);
+  return `
+  <div class="page-head"><h1>Topshirish ✅</h1><p>Bugungi vazifalarni belgilang va uy vazifasini yuboring.</p></div>
+  ${all ? `<section class="card pad center"><div style="font-size:48px">🎓</div><h2>Kurs yakunlandi!</h2><p class="muted">Barcha 36 dars topshirildi. Ajoyib natija!</p></section>` : `
+  <section class="card lesson-inline">
+    ${lessonHeadHTML(cur)}
+    <div data-tasks-day="${cur}">${tasksHTML(cur)}</div>
+    ${noteHTML(cur)}
+    <div data-footer-day="${cur}" style="margin-top:14px">${submitBtnHTML(cur)}</div>
+  </section>`}
+  <h3 class="sec-title">Topshiriqlar tarixi <span class="muted small">${subs.length} ta</span></h3>
+  ${subs.length ? subs.map(d => {
+    const l = st.lessons[d];
+    return `<button class="card hist" data-action="open-lesson" data-day="${d}">
+      <div class="hist-day"><small>DAY</small>${d}</div>
+      <div class="hist-mid"><b>${esc(TOPICS[d - 1])}</b><p>${l.note ? esc(l.note) : 'Izoh qoldirilmagan'}</p>
+        <div style="margin-top:6px">${l.feedback ? '<span class="pill">💬 Izoh bor</span>' : '<span class="pill warn">⏳ Kutilmoqda</span>'} <span class="muted small">${fmtDate(l.submittedAt)}</span></div>
+      </div>
+    </button>`;
+  }).join('') : `<div class="empty"><div>📭</div>Hali topshiriq yuborilmagan.<br>Birinchi darsni bajarib, tarixni boshlang!</div>`}
+  `;
+}
+
+/* =========================================================
+   PROFIL
+   ========================================================= */
+function mapHTML(st, action) {
+  const cur = P.current(st), all = P.allDone(st);
+  return `<div class="map">${Array.from({ length: TOTAL }, (_, i) => {
+    const d = i + 1, cls = P.submitted(st, d) ? 'done' : (!all && d === cur ? 'cur' : '');
+    return `<i class="${cls}" data-action="${action}" data-day="${d}" data-code="${esc(st.code)}">${d}</i>`;
+  }).join('')}</div>
+  <div class="legend"><span><em class="d"></em>Topshirilgan</span><span><em class="c"></em>Joriy</span><span><em></em>Qulflangan</span></div>`;
+}
+function renderProfile() {
+  const st = me(), u = tgUser(), demo = App.session.demo;
+  const subs = P.subs(st), fb = subs.filter(d => st.lessons[d].feedback).length;
+  return `
+  <div class="page-head"><h1>Profil 👤</h1></div>
+  <section class="card prof">
+    <div class="avatar xl">${avatarHTML(st.name)}</div>
+    <div style="min-width:0">
+      <h2>${esc(st.name)}</h2>
+      <div class="muted">Kod: <b>${esc(st.code)}</b>${u && u.username ? ' · @' + esc(u.username) : ''}</div>
+      <div class="muted small">Boshlangan: ${fmtDay(st.createdAt)}</div>
+    </div>
+  </section>
+  <div class="stat-grid">
+    <div class="card stat"><b>${P.doneCount(st)}/36</b><span>Bajarilgan darslar</span></div>
+    <div class="card stat"><b>${P.streak(st)} 🔥</b><span>Streak</span></div>
+    <div class="card stat"><b>${P.percent(st)}%</b><span>Umumiy progress</span></div>
+    <div class="card stat"><b>${fb} 💬</b><span>Oʻqituvchi izohlari</span></div>
+  </div>
+  <section class="card pad"><h3 class="sec-title nomt">36 kunlik xarita</h3>${mapHTML(st, 'open-lesson')}</section>
+  <div class="stack">
+    ${demo ? `<button class="btn btn-primary w100" data-action="demo-teacher">👩‍🏫 Oʻqituvchi panelini koʻrish (demo)</button>` : ''}
+    <button class="btn btn-ghost w100" data-action="replay-onboarding">🔁 Tanishtiruvni qayta koʻrish</button>
+    <button class="btn btn-danger w100" data-action="logout">${demo ? 'Demo rejimdan chiqish' : 'Chiqish'}</button>
+  </div>
+  <p class="muted small center">Oʻqituvchimisiz? Chiqing va oʻqituvchi kodi bilan kiring.</p>
+  `;
+}
+
+/* =========================================================
+   STUDENT RENDER
+   ========================================================= */
+function renderStudent() {
+  const p = App.page;
+  $('#page').innerHTML = p === 'home' ? renderHome() : p === 'lessons' ? renderLessons() : p === 'submit' ? renderSubmit() : renderProfile();
+  $$('.bnav button').forEach(b => b.classList.toggle('on', b.dataset.page === p));
+  updateNavDot();
+}
+function updateNavDot() {
+  const st = me(); if (!st) return;
+  const cur = P.current(st);
+  $('#navDot').hidden = !(!P.submitted(st, cur) && P.tasksDone(st, cur) === 5);
+}
+function go(page) {
+  if (App.page === page) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  App.page = page; renderStudent(); window.scrollTo(0, 0); Haptic.sel();
+}
+
+/* =========================================================
+   STORY VIEWER
+   ========================================================= */
+let storyItems = [];
+function openStory(i) {
+  storyItems = storyList(); App.story = i;
+  $('#story').hidden = false; document.body.style.overflow = 'hidden';
+  paintStory(); updateBackButton(); Haptic.tap();
+}
+function paintStory() {
+  const i = App.story, s = storyItems[i];
+  markStorySeen(s.id);
+  $('#story').style.background = s.bg;
+  $('#storyBars').innerHTML = storyItems.map((_, k) => `<span class="${k < i ? 'done' : k === i ? 'run' : ''}"><i></i></span>`).join('');
+  $('#storyAva').textContent = s.icon;
+  $('#storyName').textContent = s.label;
+  $('#storyContent').innerHTML = `<div class="st-emoji">${s.emoji}</div><div class="st-kicker">${esc(s.kicker)}</div><div class="st-title">${esc(s.title)}</div><div class="st-text">${esc(s.text)}</div>`;
+  $('#storyFoot').innerHTML = s.cta ? `<button class="btn" data-action="open-link" data-url="${esc(s.cta.url)}">${s.cta.label}</button>` : '';
+  const bar = $('#storyBars .run i');
+  if (bar) bar.addEventListener('animationend', () => { if (App.story === i) storyStep(1); }, { once: true });
+}
+function storyStep(dir) {
+  const n = App.story + dir;
+  if (n < 0) { App.story = 0; return paintStory(); }
+  if (n >= storyItems.length) return closeStory();
+  App.story = n; paintStory(); Haptic.sel();
+}
+function closeStory() {
+  App.story = null; $('#story').hidden = true; document.body.style.overflow = App.sheet ? 'hidden' : '';
+  updateBackButton();
+  if (App.session && App.session.role === 'student' && App.page === 'home') renderStudent();
+}
+
+/* =========================================================
+   5. OʻQITUVCHI PANELI
+   ========================================================= */
+function allSubs() {
+  const out = [];
+  Object.values(Store.db.students).forEach(st => P.subs(st).forEach(d => out.push({ st, d, l: st.lessons[d] })));
+  return out.sort((a, b) => b.l.submittedAt - a.l.submittedAt);
+}
+function teacherStatsHTML() {
+  const list = Object.values(Store.db.students), today = dayKey();
+  const active = list.filter(s => s.lastActive && dayKey(s.lastActive) === today).length;
+  const avg = list.length ? Math.round(list.reduce((a, s) => a + P.percent(s), 0) / list.length) : 0;
+  const pending = allSubs().filter(x => !x.l.feedback).length;
+  return `
+    <div class="card stat"><b>${list.length}</b><span>👥 Oʻquvchilar</span></div>
+    <div class="card stat"><b>${active}</b><span>🟢 Bugun faol</span></div>
+    <div class="card stat"><b>${avg}%</b><span>📈 Oʻrtacha progress</span></div>
+    <div class="card stat"><b>${pending}</b><span>⏳ Izoh kutmoqda</span></div>`;
+}
+function studentRowsHTML() {
+  const q = App.tSearch.trim().toLowerCase();
+  const list = Object.values(Store.db.students)
+    .filter(s => !q || s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q))
+    .sort((a, b) => (b.lastActive || 0) - (a.lastActive || 0));
+  if (!list.length) return `<div class="empty"><div>🧑‍🎓</div>${q ? 'Hech kim topilmadi' : 'Hali oʻquvchilar yoʻq.<br>“Sozlamalar”da kod yarating va oʻquvchiga yuboring.'}</div>`;
+  return list.map(s => {
+    const done = P.doneCount(s), cur = P.current(s), pend = P.subs(s).filter(d => !s.lessons[d].feedback).length;
+    const isToday = s.lastActive && dayKey(s.lastActive) === dayKey();
+    return `<button class="card srow" data-action="t-open-student" data-code="${esc(s.code)}">
+      <div class="avatar">${esc(initials(s.name))}</div>
+      <div class="sr-mid">
+        <div class="sr-name">${esc(s.name)} ${isToday ? '<span class="pill">faol</span>' : ''}</div>
+        <div class="sr-meta">${esc(s.code)} · ${P.allDone(s) ? '🎓 Yakunlagan' : `Day ${cur} (${P.tasksDone(s, cur)}/5)`} · ${ago(s.lastActive)}</div>
+        <div class="mini-bar"><div style="width:${done / TOTAL * 100}%"></div></div>
+      </div>
+      <div class="sr-right"><b>${done}<span class="muted small">/36</span></b>${pend ? `<span class="badge">${pend} ⏳</span>` : ''}</div>
+    </button>`;
+  }).join('');
+}
+function fbEditorHTML(code, day, l) {
+  return `<div class="fb-edit">
+    <textarea class="fb-input" placeholder="Qisqa izoh (feedback) yozing… masalan: Great job! Past Simple’ga eʼtibor bering.">${esc(l.feedback)}</textarea>
+    <button class="btn btn-sm btn-primary" data-action="t-save-fb" data-code="${esc(code)}" data-day="${day}">${l.feedback ? '✓ Yangilash' : 'Izohni saqlash'}</button>
+  </div>`;
+}
+function subCardHTML(st, d, showName) {
+  const l = st.lessons[d];
+  return `<article class="card sub-card" id="tsub-${esc(st.code)}-${d}">
+    <div class="sc-head">
+      ${showName ? `<b>${esc(st.name)}</b><span class="muted small">${esc(st.code)}</span>` : ''}
+      <span class="pill">Day ${d}</span>
+      ${l.feedback ? '' : '<span class="pill warn">yangi</span>'}
+      <span class="sc-time">${fmtDate(l.submittedAt)}</span>
+    </div>
+    <div class="sc-topic">${esc(TOPICS[d - 1])} · ${TASKS.map((t, i) => l.tasks[i] ? t.icon : '▫️').join(' ')}</div>
+    <div class="note-view">${l.note ? linkify(l.note) : '<i class="muted">Izoh/havola qoldirilmagan</i>'}</div>
+    ${fbEditorHTML(st.code, d, l)}
+  </article>`;
+}
+function tBodyHTML() {
+  if (App.tTab === 'students') {
+    return `<input class="input search" id="tSearch" placeholder="🔎 Ism yoki kod boʻyicha qidirish" value="${esc(App.tSearch)}">
+            <div id="tList">${studentRowsHTML()}</div>`;
+  }
+  if (App.tTab === 'subs') {
+    const subs = allSubs(), pend = subs.filter(x => !x.l.feedback);
+    const list = App.tFilter === 'pending' ? pend : subs;
+    return `<div class="chips">
+        <button class="chip ${App.tFilter === 'pending' ? 'on' : ''}" data-action="t-filter" data-f="pending">⏳ Izoh kutmoqda<span class="cnt">${pend.length}</span></button>
+        <button class="chip ${App.tFilter === 'all' ? 'on' : ''}" data-action="t-filter" data-f="all">Barchasi<span class="cnt">${subs.length}</span></button>
+      </div>
+      ${list.length ? list.slice(0, 60).map(x => subCardHTML(x.st, x.d, true)).join('')
+        : `<div class="empty"><div>🎉</div>${App.tFilter === 'pending' ? 'Barcha ishlarga izoh yozilgan!' : 'Hali topshiriqlar yoʻq'}</div>`}`;
+  }
+  const s = App.session;
+  return `
+  <section class="card set-card">
+    <h3>📣 Oʻqituvchi xabari (Story)</h3>
+    <p>Bu matn barcha oʻquvchilarning bosh sahifasidagi “Oʻqituvchi xabari” storysida chiqadi.</p>
+    <textarea class="fb-input" id="tMsg" style="min-height:96px" placeholder="${esc(DEFAULT_TEACHER_MSG)}">${esc(Store.db.settings.teacherMessage)}</textarea>
+    <div style="text-align:right;margin-top:8px"><button class="btn btn-sm btn-primary" data-action="t-save-msg">Saqlash</button></div>
+  </section>
+  <section class="card set-card">
+    <h3>🔑 Yangi oʻquvchi kodi</h3>
+    <p>Oʻquvchi ismini yozing — tizim boʻsh kod yaratadi (PI101, PI102…). Kodni oʻquvchiga yuboring.</p>
+    <input class="input" id="tNewName" placeholder="Oʻquvchi ismi" maxlength="40">
+    <div style="text-align:right;margin-top:8px"><button class="btn btn-sm btn-primary" data-action="t-gen-code">Kod yaratish</button></div>
+    <div id="tCodeOut"></div>
+  </section>
+  <section class="card set-card">
+    <h3>💾 Zaxira nusxa</h3>
+    <p>Barcha maʼlumotlarni JSON koʻrinishida nusxalash (Firebase/Supabase’ga koʻchirish uchun qulay).</p>
+    <button class="btn btn-sm btn-ghost" data-action="t-copy-json">📋 JSON nusxalash</button>
+  </section>
+  <div class="stack">
+    ${s.demo ? `<button class="btn btn-primary w100" data-action="demo-student">🧑‍🎓 Oʻquvchi koʻrinishiga qaytish</button>` : ''}
+    <button class="btn btn-danger w100" data-action="logout">Chiqish</button>
+  </div>`;
+}
+function renderTeacher() {
+  const s = App.session;
+  const scroll = window.scrollY;
+  $('#tPage').innerHTML = `
+  <header class="t-head">
+    <div class="avatar">👩‍🏫</div>
+    <div style="flex:1;min-width:0"><h1>Oʻqituvchi paneli</h1><div class="muted small">Salom, ${esc(s.name)} · <span class="live">Jonli</span></div></div>
+    ${s.demo ? '<span class="pill demo">DEMO</span>' : ''}
+  </header>
+  <div class="stat-grid" id="tStats">${teacherStatsHTML()}</div>
+  <div class="seg">
+    ${[['students','👥 Oʻquvchilar'],['subs','📥 Ishlar'],['settings','⚙️ Sozlamalar']].map(([k, l]) =>
+      `<button class="${App.tTab === k ? 'on' : ''}" data-action="t-tab" data-tab="${k}">${l}</button>`).join('')}
+  </div>
+  <div id="tBody">${tBodyHTML()}</div>`;
+  window.scrollTo(0, scroll);
+}
+function teacherStudentHTML(code) {
+  const st = Store.student(code);
+  if (!st) return '<div class="empty">Oʻquvchi topilmadi</div>';
+  const cur = P.current(st), subs = P.subs(st);
+  return `
+  <div class="ts-head">
+    <div class="avatar xl">${esc(initials(st.name))}</div>
+    <div style="min-width:0"><h2>${esc(st.name)}</h2>
+      <div class="muted small">${esc(st.code)} · Oxirgi faollik: ${ago(st.lastActive)}</div>
+      <div class="muted small">Boshlagan: ${fmtDay(st.createdAt)}</div></div>
+  </div>
+  <div class="stat-grid three">
+    <div class="card stat"><b>${P.doneCount(st)}/36</b><span>Bajarilgan</span></div>
+    <div class="card stat"><b>${P.allDone(st) ? '🎓' : 'Day ' + cur}</b><span>${P.allDone(st) ? 'Yakunlagan' : `Hozir · ${P.tasksDone(st, cur)}/5`}</span></div>
+    <div class="card stat"><b>${P.streak(st)}🔥</b><span>Streak</span></div>
+  </div>
+  <h3 class="sec-title">36 kunlik progress</h3>
+  ${mapHTML(st, 't-jump')}
+  <h3 class="sec-title">Topshirilgan ishlar <span class="muted small">${subs.length} ta</span></h3>
+  ${subs.length ? subs.map(d => subCardHTML(st, d, false)).join('') : '<div class="empty"><div>📭</div>Hali topshiriq yoʻq</div>'}`;
+}
+function saveFeedback(btn) {
+  const code = btn.dataset.code, day = +btn.dataset.day;
+  const box = btn.closest('.fb-edit');
+  const txt = box.querySelector('textarea').value.trim();
+  const st = Store.student(code); if (!st || !st.lessons[day]) return;
+  const l = st.lessons[day];
+  l.feedback = txt; l.feedbackAt = txt ? Date.now() : null;
+  Sync.pushFeedback(code, day, txt);
+  Haptic.ok();
+  toast(txt ? '✓ Izoh saqlandi — oʻquvchi darsida koʻrinadi' : 'Izoh oʻchirildi');
+  btn.textContent = txt ? '✓ Yangilash' : 'Izohni saqlash';
+  box.classList.add('saved');
+  const pill = box.closest('.sub-card').querySelector('.pill.warn');
+  if (pill && txt) pill.remove();
+  const stats = $('#tStats'); if (stats) stats.innerHTML = teacherStatsHTML();
+}
+function genCode() {
+  const name = $('#tNewName').value.trim();
+  if (!name) { Haptic.err(); return toast('Oʻquvchi ismini kiriting'); }
+  let n = 101; while (Store.db.students['PI' + n]) n++;
+  const code = 'PI' + n;
+  const st = { code, name, tgId:null, createdAt: Date.now(), lastActive: null, lessons:{} };
+  Store.db.students[code] = st; Sync.pushStudent(st);
+  $('#tNewName').value = '';
+  $('#tCodeOut').innerHTML = `<div class="code-out"><span>${code}</span><button class="btn btn-sm btn-primary" data-action="t-copy" data-text="${code}">Nusxalash</button></div>
+    <p class="muted small" style="margin-top:6px">${esc(name)} shu kod bilan kirishi mumkin.</p>`;
+  $('#tStats').innerHTML = teacherStatsHTML();
+  Haptic.ok();
+}
+function copyText(text) {
+  const done = () => { Haptic.ok(); toast('📋 Nusxalandi'); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+  else fallbackCopy(text, done);
+}
+function fallbackCopy(text, cb) {
+  const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+  document.body.appendChild(t); t.select();
+  try { document.execCommand('copy'); cb(); } catch (e) { toast('Nusxalab boʻlmadi'); }
+  t.remove();
+}
+
+/* =========================================================
+   TOAST + CONFETTI
+   ========================================================= */
+let toastTimer = null;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2400);
+}
+function confetti() {
+  const em = ['🎉','✨','💚','⭐','🎊','✅'];
+  for (let i = 0; i < 26; i++) {
+    const s = document.createElement('span');
+    s.className = 'confetti'; s.textContent = em[i % em.length];
+    const a = Math.random() * Math.PI * 2, r = 120 + Math.random() * 160;
+    s.style.setProperty('--dx', Math.cos(a) * r + 'px');
+    s.style.setProperty('--dy', Math.sin(a) * r - 120 + 'px');
+    s.style.setProperty('--r', (Math.random() * 720 - 360) + 'deg');
+    s.style.animationDelay = (Math.random() * .12) + 's';
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 1700);
+  }
+}
+
+/* =========================================================
+   HODISALAR (event delegation)
+   ========================================================= */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  const a = el.dataset.action, day = +el.dataset.day;
+  switch (a) {
+    case 'ob-next': { const t = $('#obTrack'); t.scrollTo({ left: (obIndex + 1) * t.clientWidth, behavior: 'smooth' }); break; }
+    case 'ob-finish': finishOnboarding(); break;
+    case 'login': doLogin(); break;
+    case 'demo': startDemo(); break;
+    case 'goto': go(el.dataset.page); break;
+    case 'filter': App.filter = el.dataset.f; renderStudent(); Haptic.sel(); break;
+    case 'open-lesson': e.stopPropagation(); openLesson(day); break;
+    case 'toggle-task': toggleTask(day, +el.dataset.i); break;
+    case 'submit': submitLesson(day, el); break;
+    case 'sheet-close': closeSheet(); break;
+    case 'open-story': openStory(+el.dataset.i); break;
+    case 'story-next': storyStep(1); break;
+    case 'story-prev': storyStep(-1); break;
+    case 'story-close': closeStory(); break;
+    case 'open-link': e.preventDefault(); openLink(el.dataset.url); break;
+    case 'logout': logout(); break;
+    case 'replay-onboarding': LSX.removeItem(LS.ONBOARD); showOnboarding(); break;
+    case 'demo-teacher': App.session = { role:'teacher', code: CONFIG.TEACHER_CODE, name:'Ustoz (demo)', demo:true }; writeJSON(LS.SESSION, App.session); App.tTab = 'students'; enter(); Haptic.ok(); break;
+    case 'demo-student': {
+      const d = Store.student('DEMO');
+      App.session = { role:'student', code:'DEMO', name: d ? d.name : 'Mehmon', demo:true };
+      writeJSON(LS.SESSION, App.session); App.page = 'home'; enter(); Haptic.ok(); break;
+    }
+    case 't-tab': App.tTab = el.dataset.tab; renderTeacher(); Haptic.sel(); break;
+    case 't-filter': App.tFilter = el.dataset.f; renderTeacher(); Haptic.sel(); break;
+    case 't-open-student': App.sheet = { type:'tstudent', code: el.dataset.code }; renderSheet(); showSheet(); Haptic.tap(); break;
+    case 't-jump': {
+      const card = document.getElementById(`tsub-${el.dataset.code}-${day}`);
+      if (card) card.scrollIntoView({ behavior:'smooth', block:'start' });
+      else toast(`Day ${day} hali topshirilmagan`);
+      break;
+    }
+    case 't-save-fb': saveFeedback(el); break;
+    case 't-save-msg':
+      Store.db.settings.teacherMessage = $('#tMsg').value.trim();
+      Sync.pushSettings(Store.db.settings); Haptic.ok(); toast('📣 Xabar saqlandi — oʻquvchilar storysida chiqadi'); break;
+    case 't-gen-code': genCode(); break;
+    case 't-copy': copyText(el.dataset.text); break;
+    case 't-copy-json': copyText(JSON.stringify(Store.db, null, 2)); break;
+  }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.matches('.note-input')) {
+    saveNote(+t.dataset.day, t.value);
+    $$(`.note-input[data-day="${t.dataset.day}"]`).forEach(x => { if (x !== t) x.value = t.value; });
+  } else if (t.id === 'tSearch') {
+    App.tSearch = t.value; $('#tList').innerHTML = studentRowsHTML();
+  } else if (t.classList.contains('fb-input')) {
+    t.closest('.fb-edit') && t.closest('.fb-edit').classList.remove('saved');
+  } else if (t.id === 'inCode' || t.id === 'inName') {
+    $('#loginErr').textContent = '';
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.target.id === 'inName' || e.target.id === 'inCode')) { e.preventDefault(); doLogin(); }
+  if (e.key === 'Enter' && e.target.id === 'tNewName') { e.preventDefault(); genCode(); }
+  if (e.key === 'Escape') handleBack();
+});
+document.addEventListener('focusout', () => {
+  setTimeout(() => { if (App.pendingRefresh && !isTyping()) refreshAll(); }, 50);
+});
+
+/* Real-vaqt yangilanishlar (boshqa tab / bulutdan) */
+const isTyping = () => { const a = document.activeElement; return !!a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT'); };
+function refreshAll() {
+  App.pendingRefresh = false;
+  if (!App.session) return;
+  if (App.session.role === 'teacher') { renderTeacher(); if (App.sheet) renderSheet(); }
+  else { if (!me()) return; renderStudent(); if (App.sheet) renderSheet(); }
+}
+function onRemoteChange() {
+  if (isTyping()) { App.pendingRefresh = true; return; }
+  refreshAll();
+}
+/* Oʻqituvchi panelida “… daqiqa oldin” yozuvlarini yangilab turish */
+setInterval(() => {
+  if (App.session && App.session.role === 'teacher' && !isTyping() && !App.sheet) renderTeacher();
+}, 60000);
+
+/* =========================================================
+   ISHGA TUSHIRISH
+   ========================================================= */
+async function boot() {
+  initTelegram();
+  initOnboarding();
+  await Sync.init();
+  Sync.subscribe(onRemoteChange);
+
+  const sess = readJSON(LS.SESSION);
+  if (sess && sess.role) { App.session = sess; Store.use(!!sess.demo); }
+  else Store.use(false);
+
+  if (!LSX.getItem(LS.ONBOARD)) return showOnboarding();
+  App.session ? enter() : showLogin();
+}
+boot();
+</script>
+</body>
+</html>
