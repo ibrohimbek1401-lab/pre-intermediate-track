@@ -889,7 +889,7 @@ const Sync = {
       const list = await this.req('GET', '/api/students');
       const map = {}; list.forEach(st => map[st.code] = st);
       Store.db.students = map; Store.persist();
-    } catch (e) {}
+    } catch (e) { if (e.status === 401) teacherCodeChanged(); }
     return Store.db.students;
   },
 
@@ -1024,6 +1024,12 @@ function accessDenied(status) {
   showLogin(); setLoginRole('student');
   $('#loginErr').textContent = ACCESS_MSG[status] || ACCESS_MSG[403];
   Haptic.err();
+}
+/** Oʻqituvchi kodi serverda almashtirilgan — qayta kirish oynasi */
+function teacherCodeChanged() {
+  if (!App.session || App.session.role !== 'teacher' || App.session.demo) return;
+  switchToTeacherLogin();
+  $('#loginErr').textContent = 'Oʻqituvchi kodi oʻzgargan — yangi kod bilan kiring.';
 }
 function setLoginRole(role) {
   App.loginRole = role;
