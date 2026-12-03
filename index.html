@@ -321,7 +321,7 @@ body.dark .toast{background:#EDF3EF;color:#121815}
 /* =========================================================
    NEUMORPHIC BEJ-JIGARRANG MAVZU (yuqoridagi uslublarni ustidan yozadi)
    ========================================================= */
-:root,body.dark{
+:root{
   --bg:#C4AE9F; --bg2:#B8A090; --card:#C4AE9F; --text:#4A2410; --muted:#7A5A47; --line:rgba(74,36,16,.14);
   --accent:#6B3A1E; --accent-d:#4A2410; --accent-soft:#D4C2B4; --accent-2:#A0704C;
   --warn:#A0704C; --warn-soft:#D9C6AE; --danger:#9B2C1F; --lock:#A8917F;
@@ -329,16 +329,17 @@ body.dark .toast{background:#EDF3EF;color:#121815}
   --shadow:7px 7px 15px var(--lo),-7px -7px 15px var(--hi);
   --shadow-sm:4px 4px 9px var(--lo),-4px -4px 9px var(--hi);
   --inset:inset 4px 4px 9px var(--lo),inset -4px -4px 9px var(--hi);
+  --on-accent:#F5E9DE; --tab1:#C9B4A5; --tab2:#B39883; --tab3:#8A5D3B; --tab3-t:#3A1A0A;
   --serif:"Fraunces",Georgia,"Times New Roman",serif; --r:24px;
 }
 html,body{font-family:"Montserrat",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
 a{color:var(--accent-d)}
 .card{border:0;box-shadow:var(--shadow)}
-.btn-primary,.btn-submit{background:var(--accent);color:#F5E9DE;box-shadow:var(--shadow-sm)}
+.btn-primary,.btn-submit{background:var(--accent);color:var(--on-accent);box-shadow:var(--shadow-sm)}
 .btn-ghost{background:var(--card);border:0;box-shadow:var(--shadow-sm)}
 .btn-ghost:active,.chip:active{box-shadow:var(--inset)}
 .btn-danger{border:0;box-shadow:var(--shadow-sm)}
-.btn-submit.disabled{background:var(--lock);color:#F5E9DE}
+.btn-submit.disabled{background:var(--lock);color:var(--on-accent)}
 .input,.note-input,.fb-input{border:0;background:var(--bg);box-shadow:var(--inset);border-radius:999px}
 .note-input,.fb-input{border-radius:18px}
 .input:focus,.note-input:focus,.fb-input:focus{box-shadow:var(--inset),0 0 0 2px var(--accent-2)}
@@ -364,7 +365,7 @@ a{color:var(--accent-d)}
 .seg button.on{background:var(--bg);box-shadow:var(--shadow-sm);color:var(--accent-d)}
 
 /* home */
-.avatar{background:var(--accent);color:#F5E9DE;box-shadow:var(--shadow-sm)}
+.avatar{background:var(--accent);color:var(--on-accent);box-shadow:var(--shadow-sm)}
 .hello-sub b{color:var(--accent-d)}
 .story-ring{background:conic-gradient(from 210deg,#6B3A1E,#A0704C,#E3CFC0,#6B3A1E)}
 .story-item.seen .story-ring{background:var(--bg);box-shadow:var(--inset)}
@@ -381,9 +382,9 @@ a{color:var(--accent-d)}
 .folder{margin:6px 0 22px}
 .f-tabs{display:flex;position:relative;z-index:1;margin-bottom:-1px}
 .f-tabs button{flex:1;height:52px;border-radius:20px 20px 0 0;font-weight:700;font-size:14.5px;color:var(--accent-d);transition:.2s}
-.f-tabs button[data-tab="reminder"]{background:#C9B4A5}
-.f-tabs button[data-tab="quote"]{background:#B39883}
-.f-tabs button[data-tab="story"]{background:#8A5D3B;color:#3A1A0A}
+.f-tabs button[data-tab="reminder"]{background:var(--tab1)}
+.f-tabs button[data-tab="quote"]{background:var(--tab2)}
+.f-tabs button[data-tab="story"]{background:var(--tab3);color:var(--tab3-t)}
 .f-tabs button.on{background:var(--bg);box-shadow:-5px -5px 10px var(--hi);color:var(--accent-d);height:58px;margin-top:-6px}
 .f-body{background:var(--bg);border-radius:0 0 26px 26px;box-shadow:var(--shadow);padding:30px 22px 26px;text-align:center;min-height:200px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px}
 .folder[data-tab="quote"] .f-body,.folder[data-tab="story"] .f-body{border-top-left-radius:26px}
@@ -398,19 +399,19 @@ a{color:var(--accent-d)}
 /* darslar */
 .chips{background:var(--bg);padding:6px 4px 14px}
 .chip{background:var(--bg);border:0;box-shadow:var(--shadow-sm)}
-.chip.on{background:var(--accent);color:#F5E9DE;box-shadow:var(--inset)}
+.chip.on{background:var(--accent);color:var(--on-accent);box-shadow:var(--inset)}
 .lcard{border:0;background:var(--card);box-shadow:var(--shadow);border-radius:20px}
 .lcard.s-open{box-shadow:var(--shadow),0 0 0 2px var(--accent)}
 .lcard.s-locked{background:var(--bg);box-shadow:var(--inset);opacity:.6}
 .lc-ico{background:var(--bg);box-shadow:var(--inset)}
-.lcard.s-done .lc-ico{background:var(--accent);color:#F5E9DE;box-shadow:none}
+.lcard.s-done .lc-ico{background:var(--accent);color:var(--on-accent);box-shadow:none}
 .lcard.s-open .lc-ico{background:var(--accent-soft)}
-.lc-tag{background:var(--accent);color:#F5E9DE}
+.lc-tag{background:var(--accent);color:var(--on-accent)}
 .lc-fb{background:var(--warn-soft);color:var(--accent-d)}
 .lh-count{background:var(--bg);box-shadow:var(--inset);color:var(--accent-d)}
 .task{background:var(--bg);border:0;box-shadow:var(--shadow-sm);border-radius:18px}
 .t-ico{background:var(--bg);box-shadow:var(--inset)}
-.t-check{border:0;box-shadow:var(--inset);color:#F5E9DE}
+.t-check{border:0;box-shadow:var(--inset);color:var(--on-accent)}
 .task.done{background:var(--accent-soft);box-shadow:var(--inset)}
 .task.done .t-check{background:var(--accent);box-shadow:none}
 .feedback{background:var(--accent-soft);border-left-color:var(--accent);box-shadow:var(--inset)}
@@ -429,12 +430,12 @@ a{color:var(--accent-d)}
 .sheet-footer{background:var(--bg);border-top:0}
 .cdlg{background:rgba(58,26,10,.45)}
 .cdlg-box{background:var(--bg);box-shadow:var(--shadow)}
-.toast{background:#4A2410;color:#F5E9DE}
+.toast{background:var(--accent-d);color:var(--on-accent)}
 .story-foot .btn{background:#F5E9DE;color:#4A2410}
 
 /* profil, oʻqituvchi */
 .map i{background:var(--bg);box-shadow:var(--inset)}
-.map i.done{background:var(--accent);color:#F5E9DE;box-shadow:none}
+.map i.done{background:var(--accent);color:var(--on-accent);box-shadow:none}
 .map i.cur{background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)}
 .legend em{background:var(--bg);box-shadow:var(--inset)}
 .live,.sec-title .link{color:var(--accent-d)}
@@ -442,6 +443,27 @@ a{color:var(--accent-d)}
 .badge{background:#9B2C1F}
 .code-out{background:var(--bg);box-shadow:var(--inset)}
 .created{margin:26px auto 4px;width:max-content;padding:12px 22px;border-radius:16px;box-shadow:var(--shadow-sm);font-size:13px;font-weight:700;color:var(--accent-d)}
+
+/* ---------- TUNGI REJIM (qahvarang neumorphic) ---------- */
+body.dark{
+  --bg:#2A1F19; --bg2:#33261F; --card:#2A1F19; --text:#EEDFD2; --muted:#B19A89; --line:rgba(238,223,210,.1);
+  --accent:#D3A27A; --accent-d:#F0CBA8; --accent-soft:#3D2D23; --accent-2:#A8774F;
+  --warn:#D3A27A; --warn-soft:#45331F; --danger:#E8836F; --lock:#5A4639;
+  --hi:#382A22; --lo:#1A130F; --on-accent:#2A1F19;
+  --shadow:7px 7px 15px var(--lo),-7px -7px 15px var(--hi);
+  --shadow-sm:4px 4px 9px var(--lo),-4px -4px 9px var(--hi);
+  --inset:inset 4px 4px 9px var(--lo),inset -4px -4px 9px var(--hi);
+  --tab1:#33261F; --tab2:#4A3628; --tab3:#6E4B32; --tab3-t:#F0DCCB;
+}
+body.dark .toast{background:#EEDFD2;color:#2A1F19}
+body.dark .btn-submit.disabled{color:var(--text)}
+body.dark .story-ring{background:conic-gradient(from 210deg,#D3A27A,#8A5D3B,#F0CBA8,#D3A27A)}
+body.dark .overlay,body.dark .cdlg{background:rgba(0,0,0,.55)}
+body.dark .bnav{box-shadow:0 -6px 16px rgba(0,0,0,.45)}
+body.dark .bnav .ni{filter:sepia(.4) grayscale(.2) brightness(1.1)}
+.theme-btn{width:44px;height:44px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;font-size:19px;background:var(--bg);box-shadow:var(--shadow-sm);transition:transform .15s}
+.theme-btn:active{box-shadow:var(--inset);transform:scale(.94)}
+.theme-seg{margin:0}
 </style>
 </head>
 <body>
@@ -563,7 +585,8 @@ const LS = {
   DEMO_DB: 'pit_demo_db_v1',      // demo rejim uchun alohida (haqiqiy maʼlumotni ifloslamaydi)
   SESSION: 'pit_session_v1',
   ONBOARD: 'pit_onboarded_v1',
-  STORIES: 'pit_stories_seen_v1'
+  STORIES: 'pit_stories_seen_v1',
+  THEME: 'pit_theme_v1'           // 'auto' | 'light' | 'dark'
 };
 
 /* Har kuni doimiy 5 ta vazifa */
@@ -672,8 +695,22 @@ function initTelegram() {
   window.addEventListener('resize', setAppHeight);
   applyTheme(); setAppHeight();
 }
+const themePref = () => LSX.getItem(LS.THEME) || 'auto';
+const isDark = () => {
+  const t = themePref();
+  if (t !== 'auto') return t === 'dark';
+  return inTG ? TG.colorScheme === 'dark' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+};
+function setTheme(t) {
+  LSX.setItem(LS.THEME, t); applyTheme(); Haptic.sel();
+  $$('.theme-btn').forEach(b => b.textContent = isDark() ? '☀️' : '🌙');
+  $$('.theme-seg button').forEach(b => b.classList.toggle('on', b.dataset.theme === t));
+}
+const themeBtnHTML = () => `<button class="theme-btn" data-action="theme-toggle" aria-label="Tungi rejim">${isDark() ? '☀️' : '🌙'}</button>`;
+const themeSegHTML = () => `<div class="seg theme-seg">${[['auto', '⚙️ Avto'], ['light', '☀️ Kunduzgi'], ['dark', '🌙 Tungi']].map(([k, l]) =>
+  `<button class="${themePref() === k ? 'on' : ''}" data-action="theme-set" data-theme="${k}">${l}</button>`).join('')}</div>`;
 function applyTheme() {
-  document.body.classList.remove('dark'); // dizayn doim bej-jigarrang
+  document.body.classList.toggle('dark', isDark());
   const bg = getComputedStyle(document.body).getPropertyValue('--bg').trim();
   document.querySelector('meta[name="theme-color"]').setAttribute('content', bg);
   try { if (tgOK('6.1')) { TG.setHeaderColor(bg); TG.setBackgroundColor(bg); } } catch (e) {}
@@ -1172,6 +1209,7 @@ function renderHome() {
       <div class="hello-sub">${all ? 'Barcha 36 dars yakunlandi 🎓' : `Bugun <b>Dars #${cur}</b> · ${esc(TOPICS[cur - 1])}`}</div>
     </div>
     ${App.session.demo ? '<span class="pill demo">DEMO</span>' : ''}
+    ${themeBtnHTML()}
   </header>
 
   <div class="stories">${storiesHTML()}</div>
@@ -1452,6 +1490,7 @@ function renderProfile() {
     <div class="card stat"><b>${fb} 💬</b><span>Oʻqituvchi izohlari</span></div>
   </div>
   <section class="card pad"><h3 class="sec-title nomt">36 kunlik xarita</h3>${mapHTML(st, 'open-lesson')}</section>
+  <section class="card pad" style="margin-top:14px"><h3 class="sec-title nomt">🌙 Tungi rejim</h3>${themeSegHTML()}</section>
   <div class="stack">
     ${demo ? `<button class="btn btn-primary w100" data-action="demo-teacher">👩‍🏫 Oʻqituvchi panelini koʻrish (demo)</button>` : ''}
     <button class="btn btn-ghost w100" data-action="teacher-login">👩‍🏫 Oʻqituvchi sifatida kirish</button>
@@ -1590,6 +1629,11 @@ function tBodyHTML() {
   const s = App.session;
   return `
   <section class="card set-card">
+    <h3>🌙 Tungi rejim</h3>
+    <p>“Avto” — Telegram mavzusiga qarab avtomatik almashadi.</p>
+    ${themeSegHTML()}
+  </section>
+  <section class="card set-card">
     <h3>📣 Oʻqituvchi xabari (Story)</h3>
     <p>Bu matn barcha oʻquvchilarning bosh sahifasidagi “Oʻqituvchi xabari” storysida chiqadi.</p>
     <textarea class="fb-input" id="tMsg" style="min-height:96px" placeholder="${esc(DEFAULT_TEACHER_MSG)}">${esc(Store.db.settings.teacherMessage)}</textarea>
@@ -1626,6 +1670,7 @@ function renderTeacher() {
     <div class="avatar">👩‍🏫</div>
     <div style="flex:1;min-width:0"><h1>Oʻqituvchi paneli</h1><div class="muted small">Salom, ${esc(s.name)} · <span id="netState">${s.demo ? '<span class="live">Demo</span>' : netStateHTML()}</span></div></div>
     ${s.demo ? '<span class="pill demo">DEMO</span>' : ''}
+    ${themeBtnHTML()}
   </header>
   <div class="stat-grid" id="tStats">${teacherStatsHTML()}</div>
   <div class="seg">
@@ -1735,6 +1780,8 @@ document.addEventListener('click', e => {
     case 'ob-next': { const t = $('#obTrack'); t.scrollTo({ left: (obIndex + 1) * t.clientWidth, behavior: 'smooth' }); break; }
     case 'ob-finish': finishOnboarding(); break;
     case 'login': doLogin(); break;
+    case 'theme-toggle': setTheme(isDark() ? 'light' : 'dark'); break;
+    case 'theme-set': setTheme(el.dataset.theme); break;
     case 'fold-tab': {
       App.fTab = el.dataset.tab; Haptic.sel();
       const f = $('.folder'); if (f) f.outerHTML = folderHTML();
