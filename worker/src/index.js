@@ -5,8 +5,11 @@
  * Vars (wrangler.toml):           APP_URL
  *
  * API:
- *   GET  /api/student/:code          → oʻquvchi maʼlumoti (yoki null)
- *   PUT  /api/student/:code          → progressni saqlash (feedback maydonlari serverda qoladi)
+ *   GET  /api/student/:code   [U]    → oʻquvchi maʼlumoti (yoki null)
+ *   PUT  /api/student/:code   [U]    → progressni saqlash (feedback maydonlari serverda qoladi)
+ *   POST /api/unbind          [T]    → { code } — kodni Telegram akkauntdan ajratish
+ *   [U] = "X-TG-Init" header (Telegram initData) — server imzoni tekshiradi;
+ *         kod birinchi saqlagan Telegram akkauntga bogʻlanadi, boshqa akkaunt kira olmaydi
  *   GET  /api/students        [T]    → barcha oʻquvchilar
  *   POST /api/feedback        [T]    → { code, day, text }
  *   GET  /api/settings               → { teacherMessage, materials }
@@ -32,12 +35,35 @@ const CODE_RE = /^PI\d{3,4}$/;
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET,PUT,POST,OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type,X-Teacher-Code'
+  'Access-Control-Allow-Headers': 'Content-Type,X-Teacher-Code,X-TG-Init'
 };
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...CORS } });
 const esc = s => String(s ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const isTeacher = (req, env) => !!env.TEACHER_CODE && req.headers.get('X-Teacher-Code') === env.TEACHER_CODE;
+
+/* ---------- Telegram initData imzosini tekshirish ---------- */
+const enc = new TextEncoder();
+const hmac = async (key, data) => {
+  const k = await crypto.subtle.importKey('raw', typeof key === 'string' ? enc.encode(key) : key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return crypto.subtle.sign('HMAC', k, enc.encode(data));
+};
+const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+/** Toʻgʻri boʻlsa Telegram user obyektini, aks holda null qaytaradi */
+async function tgUserFrom(req, env) {
+  const init = req.headers.get('X-TG-Init');
+  if (!init || !env.BOT_TOKEN) return null;
+  const p = new URLSearchParams(init);
+  const hash = p.get('hash'); if (!hash) return null;
+  p.delete('hash');
+  const dcs = [...p.entries()].map(([k, v]) => `${k}=${v}`).sort().join('\n');
+  const secret = await hmac('WebAppData', env.BOT_TOKEN);
+  if (hex(await hmac(secret, dcs)) !== hash) return null;
+  if (Date.now() / 1000 - Number(p.get('auth_date') || 0) > 30 * 86400) return null; // 30 kundan eski
+  try { const u = JSON.parse(p.get('user') || 'null'); return u && u.id ? u : null; } catch (e) { return null; }
+}
+const NOT_TG = () => json({ error: 'telegram_required' }, 401);
+const BOUND = () => json({ error: 'bound_to_other' }, 403);
 
 /* ---------- D1 ---------- */
 async function getStudent(env, code) {
@@ -187,12 +213,16 @@ export default {
       if ((m = p.match(/^\/api\/student\/([A-Za-z0-9]+)$/))) {
         const code = m[1].toUpperCase();
         if (!CODE_RE.test(code)) return json({ error: 'bad code' }, 400);
-        if (req.method === 'GET') return json(await getStudent(env, code));
+        const user = await tgUserFrom(req, env);
+        if (!user) return NOT_TG();
+        const server = await getStudent(env, code);
+        if (server && server.tgId && String(server.tgId) !== String(user.id)) return BOUND();
+        if (req.method === 'GET') return json(server);
         if (req.method === 'PUT') {
           const body = await req.json();
           if (!body || typeof body !== 'object' || typeof body.lessons !== 'object') return json({ error: 'bad body' }, 400);
           const client = {
-            code, name: String(body.name || '').slice(0, 60), tgId: body.tgId || null,
+            code, name: String(body.name || '').slice(0, 60), tgId: user.id,   // faqat tekshirilgan ID
             createdAt: +body.createdAt || Date.now(), lastActive: +body.lastActive || null, lessons: {}
           };
           for (const [d, l] of Object.entries(body.lessons)) {
@@ -205,9 +235,9 @@ export default {
               updatedAt: l.updatedAt ? +l.updatedAt : null
             };
           }
-          const server = await getStudent(env, code);
           const { st, newlySubmitted } = mergeStudent(server, client);
-          if (!st.tgId && server?.tgId) st.tgId = server.tgId;
+          st.tgId = user.id;
+          if (!server?.tgId) st.boundAt = Date.now();
           await putStudent(env, st);
           for (const d of newlySubmitted) await notifyTeachers(env, st, d);
           return json(st);
@@ -218,6 +248,16 @@ export default {
         if (!isTeacher(req, env)) return json({ error: 'unauthorized' }, 401);
         const { results } = await env.DB.prepare('SELECT data FROM students').all();
         return json(results.map(r => JSON.parse(r.data)));
+      }
+
+      if (p === '/api/unbind' && req.method === 'POST') {
+        if (!isTeacher(req, env)) return json({ error: 'unauthorized' }, 401);
+        const { code } = await req.json();
+        const st = await getStudent(env, String(code || '').toUpperCase());
+        if (!st) return json({ error: 'not found' }, 404);
+        st.tgId = null; st.boundAt = null;
+        await putStudent(env, st);
+        return json(st);
       }
 
       if (p === '/api/feedback' && req.method === 'POST') {
