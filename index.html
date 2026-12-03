@@ -419,11 +419,11 @@ body.dark .toast{background:#EDF3EF;color:#121815}
    ========================================================= */
 const CONFIG = {
   TOTAL_DAYS: 36,
-  // ⚠️ Prod uchun: oʻqituvchi kodini backend (Supabase Edge Function / Firebase Function)
-  // orqali Telegram initData imzosini tekshirib tasdiqlang. Frontendda saqlangan kod — faqat MVP uchun.
-  TEACHER_CODE: 'TEACHER2026',
+  // Oʻqituvchi kodi frontendda saqlanmaydi — server (Cloudflare Worker) tekshiradi.
   STUDENT_CODE_RE: /^PI\d{3,4}$/,
-  SYNC_PROVIDER: 'local'          // 'local' | 'firebase' | 'supabase'
+  API_URL: 'https://pit-api.ibrohimbek-pit.workers.dev',  // Cloudflare Worker + D1 (worker/ papkasi)
+  BOT_USERNAME: 'bridesightbot',
+  POLL_MS: 15000                  // real-vaqt yangilanish oraligʻi
 };
 const TOTAL = CONFIG.TOTAL_DAYS;
 const LS = {
@@ -618,100 +618,131 @@ function newStudent(code, name) {
 }
 
 /* =========================================================
-   🔌 SINXRONIZATSIYA QATLAMI (Firebase / Supabase uchun tayyor)
+   🔌 SINXRONIZATSIYA QATLAMI — Cloudflare Worker + D1
    ---------------------------------------------------------
-   Hozir: localStorage + `storage` hodisasi (bir qurilmadagi
-   boshqa tab/oynalar oʻrtasida real-vaqt yangilanish).
-
-   Real-vaqt bulut sinxronizatsiyasi uchun faqat shu obyekt
-   ichidagi funksiyalarni toʻldiring — qolgan kod oʻzgarmaydi.
-
-   ── SUPABASE ──────────────────────────────────────────────
-   <head> ichiga qoʻshing: https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2 (script tegi bilan)
-   SQL:
-     create table students (
-       code text primary key, name text, tg_id bigint,
-       created_at timestamptz default now(), last_active timestamptz,
-       lessons jsonb default '{}'::jsonb
-     );
-     create table settings (id int primary key default 1, teacher_message text);
-     alter publication supabase_realtime add table students, settings;
-
-   ── FIREBASE (Firestore) ──────────────────────────────────
-   import { initializeApp } from 'firebase/app';
-   import { getFirestore, doc, setDoc, getDoc, updateDoc, collection, onSnapshot } from 'firebase/firestore';
-   Kolleksiyalar: students/{code}, settings/main
+   Server kodi: worker/src/index.js
+   • Oʻquvchi har oʻzgarishda PUT /api/student/:code
+   • Topshirganda server oʻqituvchiga Telegram xabar yuboradi
+   • Oʻqituvchi GET /api/students, POST /api/feedback
+   • Har POLL_MS da yangilanishlar olinadi (real-vaqtga yaqin)
+   Demo rejimda server ishlatilmaydi (faqat localStorage).
    ========================================================= */
 const Sync = {
-  provider: CONFIG.SYNC_PROVIDER,
-  client: null,
+  api: CONFIG.API_URL,
+  online: true,
+  pending: new Set(),
+  timers: {},
+  on() { return !!this.api && Store.key === LS.DB; },
+  async req(method, path, body, teacherCode) {
+    const h = { 'Content-Type': 'application/json' };
+    const tc = teacherCode || (App.session && App.session.role === 'teacher' && !App.session.demo ? App.session.code : null);
+    if (tc) h['X-Teacher-Code'] = tc;
+    try {
+      const r = await fetch(this.api + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined });
+      this.setOnline(true);
+      if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+      return await r.json();
+    } catch (e) {
+      if (!e.status) this.setOnline(false);
+      throw e;
+    }
+  },
+  setOnline(v) {
+    if (this.online === v) return;
+    this.online = v;
+    const el = $('#netState'); if (el) el.innerHTML = netStateHTML();
+    if (!v) toast('📡 Internet yoʻq — maʼlumot telefonda saqlanadi');
+  },
+  async init() {},
 
-  async init() {
-    // SUPABASE:
-    // this.client = supabase.createClient('https://YOUR.supabase.co', 'YOUR_ANON_KEY');
-    // FIREBASE:
-    // const app = initializeApp({ apiKey:'...', projectId:'...' }); this.client = getFirestore(app);
+  /** Serverdan kelgan oʻquvchini lokal bilan birlashtirish */
+  applyServerStudent(srv) {
+    if (!srv || !srv.code) return;
+    const local = Store.student(srv.code);
+    if (local && this.pending.has(srv.code)) {
+      // Lokal oʻzgarishlar hali yuborilmagan: faqat oʻqituvchi izohlari va topshirilgan darslarni olamiz
+      for (const [d, l] of Object.entries(srv.lessons || {})) {
+        const ll = local.lessons[d];
+        if (!ll) local.lessons[d] = l;
+        else { ll.feedback = l.feedback || ''; ll.feedbackAt = l.feedbackAt || null; if (l.submittedAt && !ll.submittedAt) Object.assign(ll, l); }
+      }
+    } else {
+      Store.db.students[srv.code] = srv;
+    }
+    Store.persist();
   },
 
-  /** Bitta oʻquvchini serverdan olib, lokal omborga yozadi */
   async pullStudent(code) {
-    // SUPABASE:
-    // const { data } = await this.client.from('students').select('*').eq('code', code).maybeSingle();
-    // if (data) Store.db.students[code] = fromRow(data);
-    // FIREBASE:
-    // const snap = await getDoc(doc(this.client, 'students', code)); if (snap.exists()) Store.db.students[code] = snap.data();
+    if (!this.on()) return Store.student(code);
+    try { const srv = await this.req('GET', '/api/student/' + encodeURIComponent(code)); if (srv) this.applyServerStudent(srv); } catch (e) {}
     return Store.student(code);
   },
 
-  /** Oʻquvchi progressini saqlash (vazifa belgisi, izoh, topshirish) */
-  async pushStudent(st) {
+  /** Oʻquvchi progressini saqlash. immediate=true — topshirishda kutmasdan yuboradi */
+  pushStudent(st, immediate) {
     Store.persist();
-    // SUPABASE:
-    // await this.client.from('students').upsert({ code: st.code, name: st.name, tg_id: st.tgId,
-    //   last_active: new Date(st.lastActive).toISOString(), lessons: st.lessons });
-    // FIREBASE:
-    // await setDoc(doc(this.client, 'students', st.code), st, { merge: true });
+    if (!this.on() || !st) return Promise.resolve();
+    const code = st.code;
+    this.pending.add(code);
+    clearTimeout(this.timers[code]);
+    return new Promise(res => {
+      this.timers[code] = setTimeout(async () => {
+        this.pending.delete(code);
+        try { this.applyServerStudent(await this.req('PUT', '/api/student/' + encodeURIComponent(code), Store.student(code))); }
+        catch (e) { this.pending.add(code); this.timers[code] = setTimeout(() => this.pushStudent(Store.student(code)), 8000); }
+        res();
+      }, immediate ? 0 : 500);
+    });
   },
 
-  /** Oʻqituvchi feedbacki */
   async pushFeedback(code, day, text) {
-    Store.persist();
-    // SUPABASE (jsonb ichini yangilash uchun RPC yoki butun lessons ni upsert qiling):
-    // await this.client.from('students').update({ lessons: Store.student(code).lessons }).eq('code', code);
-    // FIREBASE:
-    // await updateDoc(doc(this.client, 'students', code), { [`lessons.${day}.feedback`]: text, [`lessons.${day}.feedbackAt`]: Date.now() });
+    if (!this.on()) { Store.persist(); return true; }
+    try { this.applyServerStudent(await this.req('POST', '/api/feedback', { code, day, text })); return true; }
+    catch (e) { toast('⚠️ Izoh yuborilmadi — internetni tekshiring'); return false; }
   },
 
-  /** Oʻqituvchi paneli uchun barcha oʻquvchilar */
   async pullAll() {
-    // SUPABASE: const { data } = await this.client.from('students').select('*'); data.forEach(r => Store.db.students[r.code] = fromRow(r));
-    // FIREBASE: (onSnapshot orqali subscribe() ichida keladi)
+    if (!this.on()) return Store.db.students;
+    try {
+      const list = await this.req('GET', '/api/students');
+      const map = {}; list.forEach(st => map[st.code] = st);
+      Store.db.students = map; Store.persist();
+    } catch (e) {}
     return Store.db.students;
   },
 
-  /** Oʻqituvchi sozlamalari (story xabari) */
-  async pushSettings(settings) {
-    Store.persist();
-    // SUPABASE: await this.client.from('settings').upsert({ id: 1, teacher_message: settings.teacherMessage });
-    // FIREBASE: await setDoc(doc(this.client, 'settings', 'main'), settings);
+  async pullSettings() {
+    if (!this.on()) return;
+    try { const r = await this.req('GET', '/api/settings'); Store.db.settings.teacherMessage = r.teacherMessage || ''; Store.persist(); } catch (e) {}
   },
 
-  /** Real-vaqt tinglovchi: maʼlumot oʻzgarsa onChange() chaqiriladi */
+  async pushSettings(settings) {
+    Store.persist();
+    if (!this.on()) return true;
+    try { await this.req('PUT', '/api/settings', settings); return true; }
+    catch (e) { toast('⚠️ Saqlanmadi — internetni tekshiring'); return false; }
+  },
+
+  /** Hozirgi foydalanuvchi uchun yangi maʼlumotlarni olish */
+  async refresh() {
+    const s = App.session;
+    if (!s || s.demo || !this.on()) return false;
+    const before = JSON.stringify(Store.db);
+    if (s.role === 'teacher') await this.pullAll();
+    else await this.pullStudent(s.code);
+    await this.pullSettings();
+    return JSON.stringify(Store.db) !== before;
+  },
+
   subscribe(onChange) {
-    window.addEventListener('storage', e => {
-      if (e.key === Store.key) { Store.load(); onChange(); }
-    });
-    // SUPABASE:
-    // this.client.channel('students-rt')
-    //   .on('postgres_changes', { event: '*', schema: 'public', table: 'students' }, p => {
-    //      Store.db.students[p.new.code] = fromRow(p.new); Store.persist(); onChange(); })
-    //   .subscribe();
-    // FIREBASE:
-    // onSnapshot(collection(this.client, 'students'), snap => {
-    //   snap.docChanges().forEach(c => Store.db.students[c.doc.id] = c.doc.data()); Store.persist(); onChange(); });
+    window.addEventListener('storage', e => { if (e.key === Store.key) { Store.load(); onChange(); } });
+    const tick = async () => { if (!document.hidden && await this.refresh()) onChange(); };
+    setInterval(tick, CONFIG.POLL_MS);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
   }
 };
-function save(st) { if (st) st.lastActive = Date.now(); Sync.pushStudent(st); }
+const netStateHTML = () => Sync.online ? '<span class="live">Jonli</span>' : '<span class="pill warn">Oflayn</span>';
+function save(st, immediate) { if (st) st.lastActive = Date.now(); return Sync.pushStudent(st, immediate); }
 
 /* =========================================================
    PROGRESS MANTIQI (qatʼiy ketma-ketlik)
@@ -800,16 +831,30 @@ async function doLogin() {
   const code = $('#inCode').value.trim().toUpperCase().replace(/\s+/g, '');
   const err = m => { $('#loginErr').textContent = m; Haptic.err(); };
 
-  if (code === CONFIG.TEACHER_CODE) {
-    Store.use(false); await Sync.pullAll();
+  if (!code) return err('Kirish kodini kiriting');
+  if (App.busy) return;
+  const btn = $('[data-action="login"]'), label = btn.textContent;
+  const busy = v => { App.busy = v; btn.textContent = v ? 'Tekshirilmoqda…' : label; btn.style.opacity = v ? .7 : 1; };
+
+  if (!CONFIG.STUDENT_CODE_RE.test(code)) {
+    // Oʻqituvchi kodi — server tekshiradi
+    Store.use(false); busy(true);
+    try {
+      const list = await Sync.req('GET', '/api/students', null, code);
+      const map = {}; list.forEach(st => map[st.code] = st);
+      Store.db.students = map; Store.persist();
+    } catch (e) {
+      busy(false);
+      return err(e.status === 401 ? 'Kod notoʻgʻri. Namuna: PI101' : 'Server bilan aloqa yoʻq. Internetni tekshiring.');
+    }
+    busy(false);
     return startSession({ role:'teacher', code, name: name || 'Ustoz', demo:false });
   }
   if (!name) return err('Iltimos, ismingizni kiriting');
-  if (!code) return err('Kirish kodini kiriting');
-  if (!CONFIG.STUDENT_CODE_RE.test(code)) return err('Kod notoʻgʻri. Namuna: PI101');
 
-  Store.use(false);
+  Store.use(false); busy(true);
   await Sync.pullStudent(code);
+  busy(false);
   let st = Store.student(code);
   if (!st) st = Store.db.students[code] = newStudent(code, name);
   else { st.name = name; const u = tgUser(); if (u) st.tgId = u.id; }
@@ -1167,7 +1212,7 @@ async function submitLesson(day, btn) {
     if (!ok) return;
   }
   l.submittedAt = Date.now();
-  save(st);
+  save(st, true);
   Haptic.ok(); confetti();
   closeSheet(true);
   renderStudent();
@@ -1377,6 +1422,12 @@ function tBodyHTML() {
     <div style="text-align:right;margin-top:8px"><button class="btn btn-sm btn-primary" data-action="t-save-msg">Saqlash</button></div>
   </section>
   <section class="card set-card">
+    <h3>🔔 Telegram xabarnomalari</h3>
+    <p>Oʻquvchi topshirganda xabar Telegramingizga kelishi uchun <b>@${CONFIG.BOT_USERNAME}</b> botiga quyidagini yozing (kodingiz bilan):</p>
+    <div class="note-view" style="font-weight:700">/teacher OʻQITUVCHI_KODI</div>
+    <div style="text-align:right;margin-top:8px"><button class="btn btn-sm btn-ghost" data-action="open-link" data-url="https://t.me/${CONFIG.BOT_USERNAME}">Botni ochish →</button></div>
+  </section>
+  <section class="card set-card">
     <h3>🔑 Yangi oʻquvchi kodi</h3>
     <p>Oʻquvchi ismini yozing — tizim boʻsh kod yaratadi (PI101, PI102…). Kodni oʻquvchiga yuboring.</p>
     <input class="input" id="tNewName" placeholder="Oʻquvchi ismi" maxlength="40">
@@ -1399,7 +1450,7 @@ function renderTeacher() {
   $('#tPage').innerHTML = `
   <header class="t-head">
     <div class="avatar">👩‍🏫</div>
-    <div style="flex:1;min-width:0"><h1>Oʻqituvchi paneli</h1><div class="muted small">Salom, ${esc(s.name)} · <span class="live">Jonli</span></div></div>
+    <div style="flex:1;min-width:0"><h1>Oʻqituvchi paneli</h1><div class="muted small">Salom, ${esc(s.name)} · <span id="netState">${s.demo ? '<span class="live">Demo</span>' : netStateHTML()}</span></div></div>
     ${s.demo ? '<span class="pill demo">DEMO</span>' : ''}
   </header>
   <div class="stat-grid" id="tStats">${teacherStatsHTML()}</div>
@@ -1431,14 +1482,18 @@ function teacherStudentHTML(code) {
   <h3 class="sec-title">Topshirilgan ishlar <span class="muted small">${subs.length} ta</span></h3>
   ${subs.length ? subs.map(d => subCardHTML(st, d, false)).join('') : '<div class="empty"><div>📭</div>Hali topshiriq yoʻq</div>'}`;
 }
-function saveFeedback(btn) {
+async function saveFeedback(btn) {
   const code = btn.dataset.code, day = +btn.dataset.day;
   const box = btn.closest('.fb-edit');
   const txt = box.querySelector('textarea').value.trim();
   const st = Store.student(code); if (!st || !st.lessons[day]) return;
   const l = st.lessons[day];
   l.feedback = txt; l.feedbackAt = txt ? Date.now() : null;
-  Sync.pushFeedback(code, day, txt);
+  Store.persist();
+  btn.disabled = true;
+  const ok = await Sync.pushFeedback(code, day, txt);
+  btn.disabled = false;
+  if (!ok) return;
   Haptic.ok();
   toast(txt ? '✓ Izoh saqlandi — oʻquvchi darsida koʻrinadi' : 'Izoh oʻchirildi');
   btn.textContent = txt ? '✓ Yangilash' : 'Izohni saqlash';
@@ -1453,7 +1508,7 @@ function genCode() {
   let n = 101; while (Store.db.students['PI' + n]) n++;
   const code = 'PI' + n;
   const st = { code, name, tgId:null, createdAt: Date.now(), lastActive: null, lessons:{} };
-  Store.db.students[code] = st; Sync.pushStudent(st);
+  Store.db.students[code] = st; Sync.pushStudent(st, true);
   $('#tNewName').value = '';
   $('#tCodeOut').innerHTML = `<div class="code-out"><span>${code}</span><button class="btn btn-sm btn-primary" data-action="t-copy" data-text="${code}">Nusxalash</button></div>
     <p class="muted small" style="margin-top:6px">${esc(name)} shu kod bilan kirishi mumkin.</p>`;
@@ -1520,7 +1575,7 @@ document.addEventListener('click', e => {
     case 'open-link': e.preventDefault(); openLink(el.dataset.url); break;
     case 'logout': logout(); break;
     case 'replay-onboarding': LSX.removeItem(LS.ONBOARD); showOnboarding(); break;
-    case 'demo-teacher': App.session = { role:'teacher', code: CONFIG.TEACHER_CODE, name:'Ustoz (demo)', demo:true }; writeJSON(LS.SESSION, App.session); App.tTab = 'students'; enter(); Haptic.ok(); break;
+    case 'demo-teacher': App.session = { role:'teacher', code:'DEMO-TEACHER', name:'Ustoz (demo)', demo:true }; writeJSON(LS.SESSION, App.session); App.tTab = 'students'; enter(); Haptic.ok(); break;
     case 'demo-student': {
       const d = Store.student('DEMO');
       App.session = { role:'student', code:'DEMO', name: d ? d.name : 'Mehmon', demo:true };
@@ -1538,7 +1593,7 @@ document.addEventListener('click', e => {
     case 't-save-fb': saveFeedback(el); break;
     case 't-save-msg':
       Store.db.settings.teacherMessage = $('#tMsg').value.trim();
-      Sync.pushSettings(Store.db.settings); Haptic.ok(); toast('📣 Xabar saqlandi — oʻquvchilar storysida chiqadi'); break;
+      Sync.pushSettings(Store.db.settings).then(ok => { if (ok) { Haptic.ok(); toast('📣 Xabar saqlandi — oʻquvchilar storysida chiqadi'); } }); break;
     case 't-gen-code': genCode(); break;
     case 't-copy': copyText(el.dataset.text); break;
     case 't-copy-json': copyText(JSON.stringify(Store.db, null, 2)); break;
@@ -1598,6 +1653,8 @@ async function boot() {
 
   if (!LSX.getItem(LS.ONBOARD)) return showOnboarding();
   App.session ? enter() : showLogin();
+  if (App.session && await Sync.refresh()) refreshAll();
+  else if (!App.session) Sync.pullSettings();
 }
 boot();
 </script>

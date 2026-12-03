@@ -1,0 +1,12 @@
+name = "pit-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+APP_URL = "https://ibrohimbek1401-lab.github.io/pre-intermediate-track/"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pit-db"
+database_id = "f2e12efd-4063-4034-ac74-61daef8d801a"

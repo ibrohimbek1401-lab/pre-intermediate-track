@@ -1,0 +1,217 @@
+/**
+ * Pre-Intermediate Track — API + Telegram bot (Cloudflare Worker + D1)
+ *
+ * Secrets (wrangler secret put):  BOT_TOKEN, TEACHER_CODE, WEBHOOK_SECRET
+ * Vars (wrangler.toml):           APP_URL
+ *
+ * API:
+ *   GET  /api/student/:code          → oʻquvchi maʼlumoti (yoki null)
+ *   PUT  /api/student/:code          → progressni saqlash (feedback maydonlari serverda qoladi)
+ *   GET  /api/students        [T]    → barcha oʻquvchilar
+ *   POST /api/feedback        [T]    → { code, day, text }
+ *   GET  /api/settings               → { teacherMessage }
+ *   PUT  /api/settings        [T]    → { teacherMessage }
+ *   POST /tg/:WEBHOOK_SECRET         → Telegram webhook
+ *   [T] = "X-Teacher-Code" header talab qilinadi
+ */
+
+const TOPICS = [
+  'Present Simple & daily routines','Present Continuous','Present Simple vs Continuous','Past Simple (regular verbs)',
+  'Past Simple (irregular verbs)','Past Continuous','Used to','Countable & Uncountable nouns',
+  'Some / Any / Much / Many','Comparatives','Superlatives','Future: will',
+  'Future: be going to','Present Continuous for plans','Present Perfect: experiences','Present Perfect: just / already / yet',
+  'Present Perfect vs Past Simple','For & Since','Can / Could / Be able to','Must / Have to',
+  'Should — giving advice','Zero Conditional','First Conditional','Second Conditional',
+  'Passive Voice (present)','Passive Voice (past)','Gerunds & Infinitives','Relative clauses',
+  'Reported speech','Question tags','Everyday phrasal verbs','Adverbs of frequency & manner',
+  'Articles: a / an / the','Prepositions of time & place','Review: all tenses','Final review & progress check'
+];
+const CODE_RE = /^PI\d{3,4}$/;
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET,PUT,POST,OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type,X-Teacher-Code'
+};
+const json = (data, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...CORS } });
+const esc = s => String(s ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const isTeacher = (req, env) => !!env.TEACHER_CODE && req.headers.get('X-Teacher-Code') === env.TEACHER_CODE;
+
+/* ---------- D1 ---------- */
+async function getStudent(env, code) {
+  const r = await env.DB.prepare('SELECT data FROM students WHERE code = ?').bind(code).first();
+  return r ? JSON.parse(r.data) : null;
+}
+async function putStudent(env, st) {
+  await env.DB.prepare('INSERT INTO students (code, data, updated) VALUES (?1, ?2, ?3) ON CONFLICT(code) DO UPDATE SET data = ?2, updated = ?3')
+    .bind(st.code, JSON.stringify(st), Date.now()).run();
+}
+async function getSetting(env, k, def = '') {
+  const r = await env.DB.prepare('SELECT v FROM settings WHERE k = ?').bind(k).first();
+  return r ? r.v : def;
+}
+async function setSetting(env, k, v) {
+  await env.DB.prepare('INSERT INTO settings (k, v) VALUES (?1, ?2) ON CONFLICT(k) DO UPDATE SET v = ?2').bind(k, v).run();
+}
+async function teacherChats(env) {
+  const { results } = await env.DB.prepare('SELECT chat_id FROM teachers').all();
+  return results.map(r => r.chat_id);
+}
+
+/* ---------- Telegram ---------- */
+async function tg(env, method, body) {
+  const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  });
+  return r.json().catch(() => ({}));
+}
+const appButton = (env, text = '📚 Ilovani ochish') => ({ inline_keyboard: [[{ text, web_app: { url: env.APP_URL } }]] });
+
+async function notifyTeachers(env, st, day) {
+  const l = st.lessons[day];
+  const note = (l.note || '').trim();
+  const text =
+    `✅ <b>${esc(st.name)}</b> (${esc(st.code)}) — <b>Day ${day}</b> topshirildi\n` +
+    `📘 ${esc(TOPICS[day - 1] || '')}\n` +
+    `📈 Progress: ${Object.values(st.lessons).filter(x => x.submittedAt).length}/36\n\n` +
+    (note ? `✍️ ${esc(note.slice(0, 1500))}${note.length > 1500 ? '…' : ''}` : '<i>Izoh/havola qoldirilmagan</i>');
+  for (const chat_id of await teacherChats(env)) {
+    await tg(env, 'sendMessage', { chat_id, text, parse_mode: 'HTML', disable_web_page_preview: true,
+      reply_markup: appButton(env, '💬 Izoh yozish') });
+  }
+}
+
+/* Mijozdan kelgan oʻquvchi maʼlumotini serverdagisi bilan birlashtirish */
+function mergeStudent(server, client) {
+  const out = { ...(server || {}), ...client, lessons: {} };
+  if (server && server.createdAt) out.createdAt = Math.min(server.createdAt, client.createdAt || Infinity);
+  const days = new Set([...Object.keys(server?.lessons || {}), ...Object.keys(client.lessons || {})]);
+  const newlySubmitted = [];
+  for (const d of days) {
+    const s = server?.lessons?.[d], c = client.lessons?.[d];
+    if (s?.submittedAt) {                         // topshirilgan dars oʻzgarmaydi
+      out.lessons[d] = { ...s };
+    } else if (c) {
+      out.lessons[d] = { ...c, feedback: s?.feedback || '', feedbackAt: s?.feedbackAt || null };
+      if (c.submittedAt) newlySubmitted.push(+d);
+    } else out.lessons[d] = { ...s };
+  }
+  return { st: out, newlySubmitted };
+}
+
+async function handleUpdate(env, upd) {
+  const msg = upd.message;
+  if (!msg || !msg.text) return;
+  const chat_id = msg.chat.id, text = msg.text.trim();
+
+  if (text.startsWith('/teacher')) {
+    const code = text.split(/\s+/)[1] || '';
+    await tg(env, 'deleteMessage', { chat_id, message_id: msg.message_id }); // kodni chatda qoldirmaslik
+    if (code === env.TEACHER_CODE) {
+      await env.DB.prepare('INSERT OR IGNORE INTO teachers (chat_id, name, created) VALUES (?, ?, ?)')
+        .bind(chat_id, msg.from?.first_name || '', Date.now()).run();
+      await tg(env, 'sendMessage', { chat_id, parse_mode: 'HTML',
+        text: '✅ Siz <b>oʻqituvchi</b> sifatida ulandingiz.\nOʻquvchilar uy vazifasini topshirganda xabar shu yerga keladi.',
+        reply_markup: appButton(env, '👩‍🏫 Oʻqituvchi paneli') });
+    } else {
+      await tg(env, 'sendMessage', { chat_id, text: '❌ Kod notoʻgʻri. Format: /teacher KOD' });
+    }
+    return;
+  }
+  if (text === '/stop_teacher') {
+    await env.DB.prepare('DELETE FROM teachers WHERE chat_id = ?').bind(chat_id).run();
+    await tg(env, 'sendMessage', { chat_id, text: 'Xabarnomalar oʻchirildi.' });
+    return;
+  }
+  // /start va boshqa har qanday xabar
+  await tg(env, 'sendMessage', { chat_id, parse_mode: 'HTML',
+    text: `Salom, ${esc(msg.from?.first_name || '')}! 👋\n\n<b>Pre-Intermediate Track</b> — 36 kunlik ingliz tili yoʻli.\nHar kuni 5 ta vazifani bajaring va “Submit Homework” bosing.\n\nPastdagi tugma orqali ilovani oching 👇`,
+    reply_markup: appButton(env) });
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    const p = url.pathname.replace(/\/+$/, '');
+    if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
+
+    try {
+      /* Telegram webhook */
+      if (p === `/tg/${env.WEBHOOK_SECRET}` && req.method === 'POST') {
+        if (req.headers.get('X-Telegram-Bot-Api-Secret-Token') !== env.WEBHOOK_SECRET) return new Response('forbidden', { status: 403 });
+        await handleUpdate(env, await req.json());
+        return new Response('ok');
+      }
+
+      let m;
+      if ((m = p.match(/^\/api\/student\/([A-Za-z0-9]+)$/))) {
+        const code = m[1].toUpperCase();
+        if (!CODE_RE.test(code)) return json({ error: 'bad code' }, 400);
+        if (req.method === 'GET') return json(await getStudent(env, code));
+        if (req.method === 'PUT') {
+          const body = await req.json();
+          if (!body || typeof body !== 'object' || typeof body.lessons !== 'object') return json({ error: 'bad body' }, 400);
+          const client = {
+            code, name: String(body.name || '').slice(0, 60), tgId: body.tgId || null,
+            createdAt: +body.createdAt || Date.now(), lastActive: +body.lastActive || null, lessons: {}
+          };
+          for (const [d, l] of Object.entries(body.lessons)) {
+            const day = +d;
+            if (!(day >= 1 && day <= 36) || !l) continue;
+            client.lessons[day] = {
+              tasks: Array.isArray(l.tasks) ? l.tasks.slice(0, 5).map(Boolean) : [false, false, false, false, false],
+              note: String(l.note || '').slice(0, 5000),
+              submittedAt: l.submittedAt ? +l.submittedAt : null,
+              updatedAt: l.updatedAt ? +l.updatedAt : null
+            };
+          }
+          const server = await getStudent(env, code);
+          const { st, newlySubmitted } = mergeStudent(server, client);
+          if (!st.tgId && server?.tgId) st.tgId = server.tgId;
+          await putStudent(env, st);
+          for (const d of newlySubmitted) await notifyTeachers(env, st, d);
+          return json(st);
+        }
+      }
+
+      if (p === '/api/students' && req.method === 'GET') {
+        if (!isTeacher(req, env)) return json({ error: 'unauthorized' }, 401);
+        const { results } = await env.DB.prepare('SELECT data FROM students').all();
+        return json(results.map(r => JSON.parse(r.data)));
+      }
+
+      if (p === '/api/feedback' && req.method === 'POST') {
+        if (!isTeacher(req, env)) return json({ error: 'unauthorized' }, 401);
+        const { code, day, text } = await req.json();
+        const st = await getStudent(env, String(code || '').toUpperCase());
+        const l = st?.lessons?.[day];
+        if (!l) return json({ error: 'not found' }, 404);
+        const t = String(text || '').trim().slice(0, 2000);
+        l.feedback = t; l.feedbackAt = t ? Date.now() : null;
+        await putStudent(env, st);
+        if (t && st.tgId) {
+          await tg(env, 'sendMessage', { chat_id: st.tgId, parse_mode: 'HTML',
+            text: `💬 Oʻqituvchingiz <b>Day ${day}</b> boʻyicha izoh qoldirdi:\n\n<i>${esc(t)}</i>`,
+            reply_markup: appButton(env, '📖 Darsni ochish') });
+        }
+        return json(st);
+      }
+
+      if (p === '/api/settings') {
+        if (req.method === 'GET') return json({ teacherMessage: await getSetting(env, 'teacherMessage') });
+        if (req.method === 'PUT') {
+          if (!isTeacher(req, env)) return json({ error: 'unauthorized' }, 401);
+          const { teacherMessage } = await req.json();
+          await setSetting(env, 'teacherMessage', String(teacherMessage || '').slice(0, 2000));
+          return json({ ok: true });
+        }
+      }
+
+      if (p === '' || p === '/') return json({ ok: true, service: 'pre-intermediate-track' });
+      return json({ error: 'not found' }, 404);
+    } catch (e) {
+      return json({ error: String(e && e.message || e) }, 500);
+    }
+  }
+};
