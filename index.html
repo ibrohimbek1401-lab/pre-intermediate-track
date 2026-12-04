@@ -378,7 +378,7 @@ a{color:var(--accent-d)}
 .mt-row .mt-c{border:0;box-shadow:var(--inset)}
 .mt-row.done .mt-c{background:var(--accent);box-shadow:none}
 
-/* papka-kartochka (Reminder / Quote / Story) */
+/* papka-kartochka (Reminder / Quote / Materials) */
 .folder{margin:6px 0 22px}
 .f-tabs{display:flex;position:relative;z-index:1;margin-bottom:-1px}
 .f-tabs button{flex:1;height:52px;border-radius:20px 20px 0 0;font-weight:700;font-size:14.5px;color:var(--accent-d);transition:.2s}
@@ -1255,7 +1255,7 @@ function folderHTML() {
   else body = `<div class="f-from">Ustozdan xabar</div>
       <div class="f-title ${head.length > 70 ? 'xlong' : head.length > 26 ? 'long' : ''}">${esc(head)}</div>${rest ? `<div class="f-text">${esc(rest)}</div>` : ''}`;
   return `<section class="folder" data-tab="${t}">
-    <div class="f-tabs">${[['reminder', 'Reminder'], ['quote', 'Quote'], ['story', 'Story']].map(([k, l]) =>
+    <div class="f-tabs">${[['reminder', 'Reminder'], ['quote', 'Quote'], ['story', 'Materials']].map(([k, l]) =>
       `<button data-action="fold-tab" data-tab="${k}" class="${t === k ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="f-body">${body}</div>
   </section>`;
