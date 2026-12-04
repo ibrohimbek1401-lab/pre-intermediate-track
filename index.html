@@ -395,6 +395,12 @@ a{color:var(--accent-d)}
 .f-text{font-size:13.5px;font-weight:600;color:var(--accent-d);opacity:.85;max-width:330px;white-space:pre-line}
 .f-from{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.6px;text-transform:uppercase}
 .f-body .btn{margin-top:4px}
+.f-body{position:relative}
+.q-edit{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;background:var(--bg);box-shadow:var(--shadow);font-size:15px}
+.q-in{text-align:center;font-weight:700;color:var(--accent-d)}
+.q-ta{border-radius:18px;resize:none;font-weight:600;font-size:13.5px}
+.q-btns{display:flex;gap:10px;width:100%}.q-btns .btn{flex:1}
+.q-reset{font-size:12.5px;font-weight:700;color:var(--muted);padding:4px}
 
 /* darslar */
 .chips{background:var(--bg);padding:6px 4px 14px}
@@ -972,7 +978,8 @@ const App = {
   sheet: null,          // { type:'lesson', day } | { type:'tstudent', code }
   story: null,
   tTab: 'students',
-  fTab: 'reminder',     // bosh sahifadagi papka-kartochka
+  fTab: 'reminder',
+  qEdit: false,         // Quote tahrirlanmoqda     // bosh sahifadagi papka-kartochka
   matDay: 1,            // oʻqituvchi tahrirlayotgan materiallar kuni
   tFilter: 'pending',
   tSearch: '',
@@ -1240,8 +1247,21 @@ function folderHTML() {
   const lines = msg.split('\n'), head = lines[0], rest = lines.slice(1).join('\n').trim();
   const t = App.fTab;
   let body;
-  if (t === 'quote') body = `<div class="f-from">Kunlik maslahat</div>
-      <div class="f-title ${tip.t.length > 26 ? 'long' : ''}">${esc(tip.t)}</div><div class="f-text">${esc(tip.d)}</div>`;
+  const st = me(), q = st && st.quote && st.quote.t ? st.quote : null;
+  if (t === 'quote' && App.qEdit) body = `<div class="f-from">Oʻz quoteʼingiz</div>
+      <input class="input q-in" id="qT" maxlength="80" placeholder="Masalan: Practice makes progress" value="${esc(q ? q.t : '')}">
+      <textarea class="input q-in q-ta" id="qD" maxlength="200" rows="3" placeholder="Izoh (ixtiyoriy)">${esc(q ? q.d || '' : '')}</textarea>
+      <div class="q-btns">
+        <button class="btn btn-ghost btn-sm" data-action="q-cancel">Bekor</button>
+        <button class="btn btn-primary btn-sm" data-action="q-save">Saqlash</button>
+      </div>
+      ${q ? '<button class="q-reset" data-action="q-reset">↺ Kunlik maslahatga qaytarish</button>' : ''}`;
+  else if (t === 'quote') {
+    const qt = q || tip;
+    body = `<div class="f-from">${q ? 'Mening quoteʼim' : 'Kunlik maslahat'}</div>
+      <div class="f-title ${qt.t.length > 50 ? 'xlong' : qt.t.length > 26 ? 'long' : ''}">${esc(qt.t)}</div>${qt.d ? `<div class="f-text">${esc(qt.d)}</div>` : ''}
+      ${st ? '<button class="q-edit" data-action="q-edit" title="Oʻzgartirish">✏️</button>' : ''}`;
+  }
   else if (t === 'story') body = `<div class="f-from">Podcast tavsiya</div>
       <div class="f-title long">${esc(pod.name)}</div><div class="f-text">${esc(pod.why)}</div>
       <button class="btn btn-primary btn-sm" data-action="open-link" data-url="${esc('https://www.youtube.com/results?search_query=' + encodeURIComponent(pod.q))}">▶️ Tinglash</button>`;
@@ -1879,8 +1899,24 @@ document.addEventListener('click', e => {
     case 'login': doLogin(); break;
     case 'theme-toggle': setTheme(isDark() ? 'light' : 'dark'); break;
     case 'theme-set': setTheme(el.dataset.theme); break;
+    case 'q-edit': case 'q-cancel': {
+      App.qEdit = el.dataset.action === 'q-edit'; Haptic.sel();
+      const f = $('.folder'); if (f) f.outerHTML = folderHTML();
+      if (App.qEdit) { const i = $('#qT'); if (i) i.focus(); }
+      break;
+    }
+    case 'q-save': case 'q-reset': {
+      const st = me(); if (!st) break;
+      const tt = el.dataset.action === 'q-save' ? $('#qT').value.trim().slice(0, 80) : '';
+      if (tt) st.quote = { t: tt, d: $('#qD').value.trim().slice(0, 200) };
+      else st.quote = null;
+      App.qEdit = false; save(st); Haptic.ok();
+      toast(tt ? '✅ Quote saqlandi' : '↺ Kunlik maslahat qaytdi');
+      const f = $('.folder'); if (f) f.outerHTML = folderHTML();
+      break;
+    }
     case 'fold-tab': {
-      App.fTab = el.dataset.tab; Haptic.sel();
+      App.fTab = el.dataset.tab; App.qEdit = false; Haptic.sel();
       const f = $('.folder'); if (f) f.outerHTML = folderHTML();
       break;
     }
