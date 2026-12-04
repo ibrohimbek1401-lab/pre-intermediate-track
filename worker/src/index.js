@@ -12,8 +12,8 @@
  *         kod birinchi saqlagan Telegram akkauntga bogʻlanadi, boshqa akkaunt kira olmaydi
  *   GET  /api/students        [T]    → barcha oʻquvchilar
  *   POST /api/feedback        [T]    → { code, day, text }
- *   GET  /api/settings               → { teacherMessage, materials, topics }
- *   PUT  /api/settings        [T]    → { teacherMessage?, materials?, topics? }   topics = { "7": "Yangi nom" }   materials = { "1": "matn/havolalar", ... }
+ *   GET  /api/settings               → { teacherMessage, quote, materials, topics }
+ *   PUT  /api/settings        [T]    → { teacherMessage?, quote?, materials?, topics? }   topics = { "7": "Yangi nom" }   materials = { "1": "matn/havolalar", ... }
  *   cron 15:00 UTC (20:00 Toshkent)  → bugun topshirmaganlarga eslatma
  *   POST /tg/:WEBHOOK_SECRET         → Telegram webhook
  *   [T] = "X-Teacher-Code" header talab qilinadi
@@ -418,12 +418,13 @@ export default {
           try { materials = JSON.parse(await getSetting(env, 'materials', '{}')); } catch (e) {}
           let topics = {};
           try { topics = JSON.parse(await getSetting(env, 'topics', '{}')); } catch (e) {}
-          return json({ teacherMessage: await getSetting(env, 'teacherMessage'), materials, topics });
+          return json({ teacherMessage: await getSetting(env, 'teacherMessage'), quote: await getSetting(env, 'quote'), materials, topics });
         }
         if (req.method === 'PUT') {
           if (!isTeacher(req, env)) return json({ error: 'unauthorized' }, 401);
           const body = await req.json();
           if ('teacherMessage' in body) await setSetting(env, 'teacherMessage', String(body.teacherMessage || '').slice(0, 2000));
+          if ('quote' in body) await setSetting(env, 'quote', String(body.quote || '').trim().slice(0, 600));
           if (body.materials && typeof body.materials === 'object') {
             const m = {};
             for (const [d, t] of Object.entries(body.materials)) {

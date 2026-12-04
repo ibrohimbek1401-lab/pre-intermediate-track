@@ -395,12 +395,6 @@ a{color:var(--accent-d)}
 .f-text{font-size:13.5px;font-weight:600;color:var(--accent-d);opacity:.85;max-width:330px;white-space:pre-line}
 .f-from{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.6px;text-transform:uppercase}
 .f-body .btn{margin-top:4px}
-.f-body{position:relative}
-.q-edit{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;background:var(--bg);box-shadow:var(--shadow);font-size:15px}
-.q-in{text-align:center;font-weight:700;color:var(--accent-d)}
-.q-ta{border-radius:18px;resize:none;font-weight:600;font-size:13.5px}
-.q-btns{display:flex;gap:10px;width:100%}.q-btns .btn{flex:1}
-.q-reset{font-size:12.5px;font-weight:700;color:var(--muted);padding:4px}
 
 /* darslar */
 .chips{background:var(--bg);padding:6px 4px 14px}
@@ -909,6 +903,7 @@ const Sync = {
       Store.db.settings.teacherMessage = r.teacherMessage || '';
       Store.db.settings.materials = r.materials || {};
       Store.db.settings.topics = r.topics || {};
+      Store.db.settings.quote = r.quote || '';
       Store.persist();
     } catch (e) {}
   },
@@ -978,8 +973,7 @@ const App = {
   sheet: null,          // { type:'lesson', day } | { type:'tstudent', code }
   story: null,
   tTab: 'students',
-  fTab: 'reminder',
-  qEdit: false,         // Quote tahrirlanmoqda     // bosh sahifadagi papka-kartochka
+  fTab: 'reminder',     // bosh sahifadagi papka-kartochka
   matDay: 1,            // oʻqituvchi tahrirlayotgan materiallar kuni
   tFilter: 'pending',
   tSearch: '',
@@ -1247,21 +1241,14 @@ function folderHTML() {
   const lines = msg.split('\n'), head = lines[0], rest = lines.slice(1).join('\n').trim();
   const t = App.fTab;
   let body;
-  const st = me(), q = st && st.quote && st.quote.t ? st.quote : null;
-  if (t === 'quote' && App.qEdit) body = `<div class="f-from">Oʻz quoteʼingiz</div>
-      <input class="input q-in" id="qT" maxlength="80" placeholder="Masalan: Practice makes progress" value="${esc(q ? q.t : '')}">
-      <textarea class="input q-in q-ta" id="qD" maxlength="200" rows="3" placeholder="Izoh (ixtiyoriy)">${esc(q ? q.d || '' : '')}</textarea>
-      <div class="q-btns">
-        <button class="btn btn-ghost btn-sm" data-action="q-cancel">Bekor</button>
-        <button class="btn btn-primary btn-sm" data-action="q-save">Saqlash</button>
-      </div>
-      ${q ? '<button class="q-reset" data-action="q-reset">↺ Kunlik maslahatga qaytarish</button>' : ''}`;
-  else if (t === 'quote') {
-    const qt = q || tip;
-    body = `<div class="f-from">${q ? 'Mening quoteʼim' : 'Kunlik maslahat'}</div>
-      <div class="f-title ${qt.t.length > 50 ? 'xlong' : qt.t.length > 26 ? 'long' : ''}">${esc(qt.t)}</div>${qt.d ? `<div class="f-text">${esc(qt.d)}</div>` : ''}
-      ${st ? '<button class="q-edit" data-action="q-edit" title="Oʻzgartirish">✏️</button>' : ''}`;
+  const tq = (Store.db.settings.quote || '').trim();
+  if (t === 'quote' && tq) {
+    const ql = tq.split('\n'), qh = ql[0], qr = ql.slice(1).join('\n').trim();
+    body = `<div class="f-from">Ustozdan quote</div>
+      <div class="f-title ${qh.length > 70 ? 'xlong' : qh.length > 26 ? 'long' : ''}">${esc(qh)}</div>${qr ? `<div class="f-text">${esc(qr)}</div>` : ''}`;
   }
+  else if (t === 'quote') body = `<div class="f-from">Kunlik maslahat</div>
+      <div class="f-title ${tip.t.length > 26 ? 'long' : ''}">${esc(tip.t)}</div><div class="f-text">${esc(tip.d)}</div>`;
   else if (t === 'story') body = `<div class="f-from">Podcast tavsiya</div>
       <div class="f-title long">${esc(pod.name)}</div><div class="f-text">${esc(pod.why)}</div>
       <button class="btn btn-primary btn-sm" data-action="open-link" data-url="${esc('https://www.youtube.com/results?search_query=' + encodeURIComponent(pod.q))}">▶️ Tinglash</button>`;
@@ -1753,6 +1740,12 @@ function tBodyHTML() {
     <div style="text-align:right;margin-top:8px"><button class="btn btn-sm btn-primary" data-action="t-save-msg">Saqlash</button></div>
   </section>
   <section class="card set-card">
+    <h3>💬 Quote</h3>
+    <p>Barcha oʻquvchilarning “Quote” kartasida chiqadi. 1-qator — katta sarlavha, qolgani — izoh. Boʻsh qoldirsangiz, har kuni avtomatik maslahat chiqadi.</p>
+    <textarea class="fb-input" id="tQuote" style="min-height:96px" maxlength="600" placeholder="Masalan:&#10;Practice makes progress&#10;Har kuni ozgina — lekin har kuni.">${esc(Store.db.settings.quote || '')}</textarea>
+    <div style="text-align:right;margin-top:8px"><button class="btn btn-sm btn-primary" data-action="t-save-quote">Saqlash</button></div>
+  </section>
+  <section class="card set-card">
     <h3>🔔 Telegram xabarnomalari</h3>
     <p>Oʻquvchi topshirganda xabar Telegramingizga kelishi uchun <b>@${CONFIG.BOT_USERNAME}</b> botiga quyidagini yozing (kodingiz bilan):</p>
     <div class="note-view" style="font-weight:700">/teacher OʻQITUVCHI_KODI</div>
@@ -1899,24 +1892,8 @@ document.addEventListener('click', e => {
     case 'login': doLogin(); break;
     case 'theme-toggle': setTheme(isDark() ? 'light' : 'dark'); break;
     case 'theme-set': setTheme(el.dataset.theme); break;
-    case 'q-edit': case 'q-cancel': {
-      App.qEdit = el.dataset.action === 'q-edit'; Haptic.sel();
-      const f = $('.folder'); if (f) f.outerHTML = folderHTML();
-      if (App.qEdit) { const i = $('#qT'); if (i) i.focus(); }
-      break;
-    }
-    case 'q-save': case 'q-reset': {
-      const st = me(); if (!st) break;
-      const tt = el.dataset.action === 'q-save' ? $('#qT').value.trim().slice(0, 80) : '';
-      if (tt) st.quote = { t: tt, d: $('#qD').value.trim().slice(0, 200) };
-      else st.quote = null;
-      App.qEdit = false; save(st); Haptic.ok();
-      toast(tt ? '✅ Quote saqlandi' : '↺ Kunlik maslahat qaytdi');
-      const f = $('.folder'); if (f) f.outerHTML = folderHTML();
-      break;
-    }
     case 'fold-tab': {
-      App.fTab = el.dataset.tab; App.qEdit = false; Haptic.sel();
+      App.fTab = el.dataset.tab; Haptic.sel();
       const f = $('.folder'); if (f) f.outerHTML = folderHTML();
       break;
     }
@@ -1988,6 +1965,10 @@ document.addEventListener('click', e => {
     case 't-save-msg':
       Store.db.settings.teacherMessage = $('#tMsg').value.trim();
       Sync.pushSettings({ teacherMessage: Store.db.settings.teacherMessage }).then(ok => { if (ok) { Haptic.ok(); toast('📣 Xabar saqlandi — oʻquvchilarning Reminder kartasida chiqadi'); } }); break;
+    case 't-save-quote':
+      Store.db.settings.quote = $('#tQuote').value.trim();
+      Store.persist();
+      Sync.pushSettings({ quote: Store.db.settings.quote }).then(ok => { if (ok) { Haptic.ok(); toast(Store.db.settings.quote ? '💬 Quote saqlandi — oʻquvchilarda chiqadi' : '↺ Quote oʻchirildi — kunlik maslahat chiqadi'); } }); break;
     case 't-gen-code': genCode(); break;
     case 't-copy': copyText(el.dataset.text); break;
     case 't-copy-json': copyText(JSON.stringify(Store.db, null, 2)); break;
