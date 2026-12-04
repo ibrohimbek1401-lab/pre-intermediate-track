@@ -451,6 +451,7 @@ a{color:var(--accent-d)}
 .wcount.ok{color:var(--accent-d)}
 .mat-body{background:var(--bg);box-shadow:var(--inset);border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.55;white-space:pre-line;word-break:break-word}
 .mat-body a{font-weight:700;color:var(--accent-d)}
+.f-mat{width:100%;text-align:left;max-height:220px;overflow:auto}
 select.input{appearance:none;-webkit-appearance:none;border-radius:16px;font-weight:600;color:var(--text)}
 [hidden]{display:none!important}
 /* ---------- TUNGI REJIM (qahvarang neumorphic) ---------- */
@@ -1242,6 +1243,8 @@ function folderHTML() {
   const t = App.fTab;
   let body;
   const tq = (Store.db.settings.quote || '').trim();
+  const stu = me(), matDay = stu ? Math.min(P.current(stu), TOTAL) : 1;
+  const matTxt = ((Store.db.settings.materials || {})[matDay] || '').trim();
   if (t === 'quote' && tq) {
     const ql = tq.split('\n'), qh = ql[0], qr = ql.slice(1).join('\n').trim();
     body = `<div class="f-from">Ustozdan quote</div>
@@ -1249,6 +1252,9 @@ function folderHTML() {
   }
   else if (t === 'quote') body = `<div class="f-from">Kunlik maslahat</div>
       <div class="f-title ${tip.t.length > 26 ? 'long' : ''}">${esc(tip.t)}</div><div class="f-text">${esc(tip.d)}</div>`;
+  else if (t === 'story' && matTxt) body = `<div class="f-from">Day ${matDay} materiallari</div>
+      <div class="f-title long">${esc(topicOf(matDay))}</div>
+      <div class="mat-body f-mat">${linkify(matTxt)}</div>`;
   else if (t === 'story') body = `<div class="f-from">Podcast tavsiya</div>
       <div class="f-title long">${esc(pod.name)}</div><div class="f-text">${esc(pod.why)}</div>
       <button class="btn btn-primary btn-sm" data-action="open-link" data-url="${esc('https://www.youtube.com/results?search_query=' + encodeURIComponent(pod.q))}">▶️ Tinglash</button>`;
